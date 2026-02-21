@@ -1,0 +1,26 @@
+{
+  "name": "fast-brand-creator",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Fast-Brand Creator by Equios — Brand Book Generator para Startups",
+  "scripts": {
+    "dev": "turbo dev",
+    "build": "turbo build",
+    "lint": "turbo lint",
+    "test": "turbo test",
+    "db:push": "pnpm --filter @fbc/db db:push",
+    "db:migrate": "pnpm --filter @fbc/db db:migrate",
+    "db:studio": "pnpm --filter @fbc/db db:studio",
+    "clean": "turbo clean"
+  },
+  "devDependencies": {
+    "turbo": "^2.0.0",
+    "typescript": "^5.4.0",
+    "eslint": "^8.57.0",
+    "prettier": "^3.2.0"
+  },
+  "packageManager": "pnpm@9.1.0",
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
