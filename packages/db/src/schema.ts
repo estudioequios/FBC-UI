@@ -32,6 +32,8 @@ export const brands = pgTable('brands', {
     .references(() => users.id, { onDelete: 'cascade' })
     .notNull(),
   name: text('name').notNull(),
+  // Industry/sector: captured at creation modal and in Step 1 (brief)
+  industry: text('industry'),
   status: text('status', { enum: ['draft', 'complete'] })
     .default('draft')
     .notNull(),
@@ -42,7 +44,12 @@ export const brands = pgTable('brands', {
 });
 
 // ---------------------------------------------------------------------------
-// brand_steps — almacenamiento modular por paso
+// brand_steps — modular per-step storage
+//
+// Column names match the Supabase client queries used throughout the app:
+//   step         — wizard step key  (brief | style | colors | …)
+//   step_data    — JSONB payload for that step
+//   completed_at — timestamp set when the user finishes the step
 // ---------------------------------------------------------------------------
 export const brandSteps = pgTable(
   'brand_steps',
@@ -51,13 +58,12 @@ export const brandSteps = pgTable(
     brandId: uuid('brand_id')
       .references(() => brands.id, { onDelete: 'cascade' })
       .notNull(),
-    stepKey: text('step_key').notNull(),
-    data: jsonb('data').notNull(),
-    completed: boolean('completed').default(false).notNull(),
-    savedAt: timestamp('saved_at').defaultNow().notNull(),
+    step: text('step').notNull(),
+    stepData: jsonb('step_data'),
+    completedAt: timestamp('completed_at', { withTimezone: true }),
   },
   (t) => ({
-    uniq: unique().on(t.brandId, t.stepKey),
+    uniq: unique().on(t.brandId, t.step),
   }),
 );
 
@@ -103,6 +109,7 @@ export const subscriptions = pgTable('subscriptions', {
   status: text('status').notNull(),
   currentPeriodEnd: timestamp('current_period_end').notNull(),
   cancelAtPeriodEnd: boolean('cancel_at_period_end').default(false).notNull(),
+  stripeCustomerId: text('stripe_customer_id'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
