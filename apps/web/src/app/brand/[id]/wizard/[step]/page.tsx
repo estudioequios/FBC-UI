@@ -1,26 +1,31 @@
 import { notFound } from 'next/navigation';
 import { WIZARD_STEPS } from '@fbc/types';
 import type { WizardStep } from '@fbc/types';
+import { BriefStep }      from '@/components/wizard/steps/BriefStep';
+import { StyleStep }      from '@/components/wizard/steps/StyleStep';
+import { ColorsStep }     from '@/components/wizard/steps/ColorsStep';
+import { TypographyStep } from '@/components/wizard/steps/TypographyStep';
 
-interface WizardStepPageProps {
-  params: {
-    id: string;
-    step: string;
-  };
+interface Props {
+  params: { id: string; step: string };
 }
 
-export default function WizardStepPage({ params }: WizardStepPageProps) {
-  const { id, step } = params;
+export default function WizardStepPage({ params }: Props) {
+  const { id: brandId, step } = params;
 
-  if (!WIZARD_STEPS.includes(step as WizardStep)) {
-    notFound();
+  if (!WIZARD_STEPS.includes(step as WizardStep)) notFound();
+
+  switch (step as WizardStep) {
+    case 'brief':      return <BriefStep      brandId={brandId} />;
+    case 'style':      return <StyleStep       brandId={brandId} />;
+    case 'colors':     return <ColorsStep      brandId={brandId} />;
+    case 'typography': return <TypographyStep  brandId={brandId} />;
+    default:
+      return (
+        <div className="mx-auto max-w-2xl">
+          <h2 className="text-2xl font-bold capitalize text-fbc-dark">{step}</h2>
+          <p className="mt-2 text-fbc-gray">Este paso estará disponible próximamente.</p>
+        </div>
+      );
   }
-
-  return (
-    <div className="mx-auto max-w-3xl">
-      <h2 className="text-2xl font-bold capitalize text-fbc-dark">{step}</h2>
-      {/* TODO: Render corresponding step component based on step param */}
-      <p className="mt-4 text-fbc-gray">Brand ID: {id} — Step: {step}</p>
-    </div>
-  );
 }

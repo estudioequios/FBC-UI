@@ -1,18 +1,32 @@
-export default function WizardLayout({ children }: { children: React.ReactNode }) {
+import { WizardProgressSidebar } from '@/components/wizard/WizardProgressSidebar';
+import { BrandPreviewPanel } from '@/components/wizard/BrandPreviewPanel';
+
+interface WizardLayoutProps {
+  children: React.ReactNode;
+  params: { id: string };
+}
+
+export default function WizardLayout({ children, params }: WizardLayoutProps) {
+  const { id: brandId } = params;
+
   return (
-    <div className="flex min-h-screen">
-      {/* Sidebar with progress */}
-      <aside className="hidden w-64 border-r bg-fbc-light lg:block">
-        {/* TODO: WizardProgress component */}
-      </aside>
+    <div className="flex h-screen overflow-hidden bg-fbc-light">
+      {/* Left sidebar — step list */}
+      <div className="hidden h-full lg:block">
+        <WizardProgressSidebar brandId={brandId} />
+      </div>
 
-      {/* Main content */}
-      <main className="flex-1 px-6 py-8">{children}</main>
+      {/* Main content — scrollable */}
+      <main className="flex-1 overflow-y-auto">
+        <div className="min-h-full px-6 py-10 sm:px-10">
+          {children}
+        </div>
+      </main>
 
-      {/* Preview panel (desktop only) */}
-      <aside className="hidden w-80 border-l bg-fbc-light xl:block">
-        {/* TODO: BrandPreviewPanel component */}
-      </aside>
+      {/* Right panel — live preview */}
+      <div className="hidden h-full xl:block">
+        <BrandPreviewPanel />
+      </div>
     </div>
   );
 }
