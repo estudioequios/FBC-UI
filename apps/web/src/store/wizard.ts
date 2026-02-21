@@ -25,25 +25,33 @@ function createInitialSteps(): StepsMap {
 }
 
 interface WizardStore {
-  brandId: string | null;
+  brandId:   string | null;
+  brandName: string;          // ← populated by WizardHydrator
+  hydrated:  boolean;         // ← true once Supabase data has been loaded
   currentStep: WizardStep;
   steps: StepsMap;
 
   // Actions
-  setBrandId: (id: string) => void;
-  setStepData: <K extends WizardStep>(step: K, data: Partial<StepData[K]>) => void;
+  setBrandId:   (id: string) => void;
+  setBrandName: (name: string) => void;
+  setHydrated:  (hydrated: boolean) => void;
+  setStepData:  <K extends WizardStep>(step: K, data: Partial<StepData[K]>) => void;
   markCompleted: (step: WizardStep) => void;
-  goToStep: (step: WizardStep) => void;
-  markClean: (step: WizardStep) => void;
-  reset: () => void;
+  goToStep:     (step: WizardStep) => void;
+  markClean:    (step: WizardStep) => void;
+  reset:        () => void;
 }
 
 export const useWizardStore = create<WizardStore>((set) => ({
-  brandId: null,
+  brandId:     null,
+  brandName:   '',
+  hydrated:    false,
   currentStep: 'brief',
-  steps: createInitialSteps(),
+  steps:       createInitialSteps(),
 
-  setBrandId: (id) => set({ brandId: id }),
+  setBrandId:   (id)      => set({ brandId: id }),
+  setBrandName: (name)    => set({ brandName: name }),
+  setHydrated:  (hydrated) => set({ hydrated }),
 
   setStepData: (step, data) =>
     set((state) => ({
@@ -63,10 +71,7 @@ export const useWizardStore = create<WizardStore>((set) => ({
     set((state) => ({
       steps: {
         ...state.steps,
-        [step]: {
-          ...state.steps[step],
-          completed: true,
-        },
+        [step]: { ...state.steps[step], completed: true },
       },
     })),
 
@@ -76,17 +81,16 @@ export const useWizardStore = create<WizardStore>((set) => ({
     set((state) => ({
       steps: {
         ...state.steps,
-        [step]: {
-          ...state.steps[step],
-          isDirty: false,
-        },
+        [step]: { ...state.steps[step], isDirty: false },
       },
     })),
 
   reset: () =>
     set({
-      brandId: null,
+      brandId:     null,
+      brandName:   '',
+      hydrated:    false,
       currentStep: 'brief',
-      steps: createInitialSteps(),
+      steps:       createInitialSteps(),
     }),
 }));

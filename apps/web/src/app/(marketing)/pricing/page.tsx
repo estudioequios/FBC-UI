@@ -1,4 +1,27 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
+
+// ─── SEO ─────────────────────────────────────────────────────────────────────
+
+export const metadata: Metadata = {
+  title: 'Precios — Fast-Brand Creator',
+  description:
+    'Empieza gratis y actualiza cuando lo necesites. Planes simples: Gratis para siempre, Pro a $19/mes, Pro Anual a $149/año. Sin sorpresas.',
+  openGraph: {
+    title: 'Precios — Fast-Brand Creator',
+    description:
+      'Planes simples y transparentes para founders. Gratis para siempre, Pro mensual y Pro anual.',
+    url: 'https://fastbrandcreator.com/pricing',
+    siteName: 'Fast-Brand Creator',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Precios — Fast-Brand Creator',
+    description:
+      'Empieza gratis. Actualiza cuando tu marca lo necesite.',
+  },
+};
 
 // ── Plan data ────────────────────────────────────────────────────────────────
 

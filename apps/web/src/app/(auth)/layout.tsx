@@ -1,4 +1,11 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
+
+export const metadata: Metadata = {
+  title: 'Acceso — Fast-Brand Creator',
+  description: 'Inicia sesión o crea tu cuenta en Fast-Brand Creator y empieza a construir tu identidad de marca con IA hoy.',
+  robots: { index: false, follow: false },
+};
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (

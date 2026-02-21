@@ -1,4 +1,29 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
+
+// ─── SEO ─────────────────────────────────────────────────────────────────────
+
+export const metadata: Metadata = {
+  title: 'Fast-Brand Creator — Tu Brand Book en 30 minutos',
+  description:
+    'Crea tu identidad de marca completa con IA en menos de 30 minutos. Paleta de colores, tipografía, logo, voz de marca y Brand Book exportable. Gratis.',
+  openGraph: {
+    title: 'Fast-Brand Creator — Tu Brand Book en 30 minutos',
+    description:
+      'Crea tu identidad de marca completa con IA en menos de 30 minutos. Sin diseñadores, sin agencias.',
+    url: 'https://fastbrandcreator.com',
+    siteName: 'Fast-Brand Creator',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Fast-Brand Creator — Tu Brand Book en 30 minutos',
+    description:
+      'Crea tu identidad de marca completa con IA en menos de 30 minutos. Sin diseñadores, sin agencias.',
+  },
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
 
 const features = [
   {
@@ -36,6 +61,8 @@ const steps = [
   { number: '06', title: 'Voz de marca', description: 'Tono, personalidad y cómo comunicar tu propuesta.' },
   { number: '07', title: 'Taglines', description: 'IA genera 5 opciones. Tú eliges la que conecta.' },
   { number: '08', title: 'Guidelines', description: 'Reglas de uso: qué hacer y qué nunca hacer.' },
+  { number: '09', title: 'Preview', description: 'Revisa tu Brand Book completo antes de exportar.' },
+  { number: '10', title: 'Exportar', description: 'Descarga PDF, DOCX y ZIP de assets listos para usar.' },
 ];
 
 const plans = [
@@ -146,7 +173,7 @@ export default function LandingPage() {
           <div className="grid grid-cols-3">
             <div className="col-span-1 border-r border-gray-100 bg-white p-6">
               <div className="space-y-3">
-                {['Brief', 'Estilo', 'Colores', 'Tipografía', 'Logo', 'Voz', 'Taglines', 'Guidelines'].map((step, i) => (
+                {['Brief', 'Estilo', 'Colores', 'Tipografía', 'Logo', 'Voz', 'Taglines', 'Guidelines', 'Preview', 'Exportar'].map((step, i) => (
                   <div
                     key={step}
                     className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm ${
@@ -208,7 +235,7 @@ export default function LandingPage() {
       <section id="how" className="px-6 py-24">
         <div className="mx-auto max-w-6xl">
           <div className="text-center">
-            <h2 className="text-4xl font-bold text-fbc-dark">8 pasos. 30 minutos. Marca lista.</h2>
+            <h2 className="text-4xl font-bold text-fbc-dark">10 pasos. 30 minutos. Marca lista.</h2>
             <p className="mt-4 text-lg text-fbc-gray">
               Cada paso está diseñado para ser rápido y guiado. La IA hace el trabajo pesado.
             </p>

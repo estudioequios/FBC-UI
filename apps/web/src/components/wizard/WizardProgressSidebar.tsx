@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useWizardStore } from '@/store/wizard';
+import { useShallow } from 'zustand/react/shallow';
 
 const STEPS = [
   { key: 'brief',      label: 'Brief de marca',    num: 1  },
@@ -22,9 +23,14 @@ interface Props {
   brandName?: string;
 }
 
-export function WizardProgressSidebar({ brandId, brandName }: Props) {
+export function WizardProgressSidebar({ brandId, brandName: brandNameProp }: Props) {
   const pathname = usePathname();
-  const { steps } = useWizardStore();
+  const { steps, brandName: storeBrandName } = useWizardStore(
+    useShallow((s) => ({ steps: s.steps, brandName: s.brandName })),
+  );
+
+  // Prefer the prop (if passed directly), fall back to store (hydrated by WizardHydrator)
+  const brandName = brandNameProp || storeBrandName || 'Sin nombre';
 
   // Derive active step from URL: /brand/[id]/wizard/[step]
   const segments = pathname.split('/');
@@ -43,7 +49,7 @@ export function WizardProgressSidebar({ brandId, brandName }: Props) {
       <div className="border-b border-gray-100 px-5 py-3">
         <p className="text-[11px] uppercase tracking-wider text-fbc-gray">Marca</p>
         <p className="mt-0.5 truncate text-sm font-semibold text-fbc-dark">
-          {brandName || 'Sin nombre'}
+          {brandName}
         </p>
       </div>
 

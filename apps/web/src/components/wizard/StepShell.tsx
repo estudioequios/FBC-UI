@@ -9,7 +9,7 @@ interface StepShellProps {
   step: WizardStep;
   title: string;
   description: string;
-  /** Number out of 8 for the progress header, e.g. 1 */
+  /** Number out of 10 for the progress header, e.g. 1 */
   stepNumber: number;
   /** True while the step form is submitting / saving */
   saving?: boolean;
@@ -49,12 +49,12 @@ export function StepShell({
         <span className="flex h-5 w-5 items-center justify-center rounded-full bg-fbc-coral text-[10px] font-bold text-white">
           {stepNumber}
         </span>
-        <span>Paso {stepNumber} de 8</span>
+        <span>Paso {stepNumber} de 10</span>
         <span className="mx-2 text-gray-200">·</span>
         <div className="h-1 flex-1 rounded-full bg-gray-100">
           <div
             className="h-1 rounded-full bg-fbc-coral transition-all duration-500"
-            style={{ width: `${(stepNumber / 8) * 100}%` }}
+            style={{ width: `${(stepNumber / 10) * 100}%` }}
           />
         </div>
       </div>
