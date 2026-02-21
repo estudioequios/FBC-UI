@@ -9,6 +9,8 @@ import { LogoStep }       from '@/components/wizard/steps/LogoStep';
 import { VoiceStep }      from '@/components/wizard/steps/VoiceStep';
 import { TaglineStep }    from '@/components/wizard/steps/TaglineStep';
 import { GuidelinesStep } from '@/components/wizard/steps/GuidelinesStep';
+import { PreviewStep }    from '@/components/wizard/steps/PreviewStep';
+import { ExportStep }     from '@/components/wizard/steps/ExportStep';
 
 interface Props {
   params: { id: string; step: string };
@@ -28,12 +30,7 @@ export default function WizardStepPage({ params }: Props) {
     case 'voice':      return <VoiceStep       brandId={brandId} />;
     case 'tagline':    return <TaglineStep     brandId={brandId} />;
     case 'guidelines': return <GuidelinesStep  brandId={brandId} />;
-    default:
-      return (
-        <div className="mx-auto max-w-2xl py-10">
-          <h2 className="text-2xl font-bold capitalize text-fbc-dark">{step}</h2>
-          <p className="mt-2 text-fbc-gray">Este paso estará disponible próximamente.</p>
-        </div>
-      );
+    case 'preview':    return <PreviewStep     brandId={brandId} />;
+    case 'export':     return <ExportStep      brandId={brandId} />;
   }
 }
