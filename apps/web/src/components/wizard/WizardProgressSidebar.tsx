@@ -5,14 +5,16 @@ import { usePathname } from 'next/navigation';
 import { useWizardStore } from '@/store/wizard';
 
 const STEPS = [
-  { key: 'brief',      label: 'Brief de marca',    num: 1 },
-  { key: 'style',      label: 'Estilo visual',      num: 2 },
-  { key: 'colors',     label: 'Paleta de colores',  num: 3 },
-  { key: 'typography', label: 'Tipografía',          num: 4 },
-  { key: 'logo',       label: 'Logomark',            num: 5 },
-  { key: 'voice',      label: 'Voz de marca',        num: 6 },
-  { key: 'tagline',    label: 'Taglines',             num: 7 },
-  { key: 'guidelines', label: 'Guidelines',           num: 8 },
+  { key: 'brief',      label: 'Brief de marca',    num: 1  },
+  { key: 'style',      label: 'Estilo visual',      num: 2  },
+  { key: 'colors',     label: 'Paleta de colores',  num: 3  },
+  { key: 'typography', label: 'Tipografía',          num: 4  },
+  { key: 'logo',       label: 'Logomark',            num: 5  },
+  { key: 'voice',      label: 'Voz de marca',        num: 6  },
+  { key: 'tagline',    label: 'Taglines',             num: 7  },
+  { key: 'guidelines', label: 'Guidelines',           num: 8  },
+  { key: 'preview',    label: 'Vista previa',         num: 9  },
+  { key: 'export',     label: 'Exportar',             num: 10 },
 ] as const;
 
 interface Props {
@@ -83,24 +85,6 @@ export function WizardProgressSidebar({ brandId, brandName }: Props) {
           })}
         </ul>
 
-        {/* Divider */}
-        <div className="my-3 border-t border-gray-100" />
-
-        {/* Preview + Export (lighter) */}
-        {(['preview', 'export'] as const).map((key) => (
-          <Link
-            key={key}
-            href={`/brand/${brandId}/wizard/${key}`}
-            className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition ${
-              activeStep === key
-                ? 'bg-fbc-coral/8 font-semibold text-fbc-coral'
-                : 'text-fbc-gray hover:bg-gray-50 hover:text-fbc-dark'
-            }`}
-          >
-            <span className="text-base">{key === 'preview' ? '👁' : '📄'}</span>
-            <span>{key === 'preview' ? 'Vista previa' : 'Exportar'}</span>
-          </Link>
-        ))}
       </nav>
 
       {/* Footer: back to dashboard */}

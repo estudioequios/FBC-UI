@@ -98,10 +98,27 @@ export function ExportStep({ brandId }: { brandId: string }) {
       return;
     }
 
-    // DOCX / ZIP — trigger Inngest job (coming soon)
+    // DOCX / ZIP — call /api/exports to queue Inngest job
     if (fmt.key === 'docx' || fmt.key === 'zip') {
-      showToast(`🚧 Generando ${fmt.label}… Recibirás un email cuando esté listo.`);
-      // TODO: POST /api/exports { brandId, format: fmt.key }
+      const formatMap: Record<string, string> = {
+        'docx': 'docx',
+        'zip':  'assets_zip',
+      };
+      try {
+        const res = await fetch('/api/exports', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ brandId, format: formatMap[fmt.key] }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(`❌ ${data.error ?? 'Error al crear el export'}`);
+        } else {
+          showToast(`🚀 ${fmt.label} en cola. Recibirás un email cuando esté listo.`);
+        }
+      } catch {
+        showToast(`❌ Error de red al crear el export`);
+      }
     }
   }
 

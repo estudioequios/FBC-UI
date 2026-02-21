@@ -4,10 +4,12 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { signOut } from '@/lib/auth';
+import { useSubscription } from '@/hooks/useSubscription';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const router = useRouter();
-  const [signingOut, setSigningOut] = useState(false);
+  const router                          = useRouter();
+  const [signingOut, setSigningOut]     = useState(false);
+  const { isPro, loading: planLoading } = useSubscription();
 
   async function handleSignOut() {
     setSigningOut(true);
@@ -25,17 +27,44 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       {/* Top nav */}
       <nav className="border-b border-gray-100 bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
+          {/* Brand */}
           <Link href="/" className="text-xl font-bold tracking-tight text-fbc-dark">
             Fast-Brand <span className="text-fbc-coral">Creator</span>
           </Link>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
+            {/* Plan badge */}
+            {!planLoading && (
+              isPro ? (
+                <span className="rounded-full bg-fbc-coral/10 px-3 py-1 text-xs font-bold text-fbc-coral">
+                  PRO ✓
+                </span>
+              ) : (
+                <Link
+                  href="/pricing"
+                  className="rounded-full border border-fbc-coral/30 bg-fbc-coral/5 px-3 py-1 text-xs font-medium text-fbc-coral transition hover:bg-fbc-coral/10"
+                >
+                  Actualizar a Pro →
+                </Link>
+              )
+            )}
+
+            {/* Nav links */}
             <Link
               href="/dashboard"
               className="text-sm font-medium text-fbc-dark hover:text-fbc-coral"
             >
               Mis Marcas
             </Link>
+
+            <Link
+              href="/pricing"
+              className="text-sm text-fbc-gray hover:text-fbc-coral"
+            >
+              Planes
+            </Link>
+
+            {/* Logout */}
             <button
               onClick={handleSignOut}
               disabled={signingOut}
