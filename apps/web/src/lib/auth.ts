@@ -1,10 +1,13 @@
-import { createClient } from '@supabase/supabase-js';
+import { createBrowserClient } from '@supabase/ssr';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 
-// Singleton client for client-side use
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+// SSR-compatible browser client.
+// Uses createBrowserClient from @supabase/ssr so the session is stored in
+// cookies (not only localStorage).  This lets the Next.js middleware read
+// the session server-side and protect routes correctly.
+export const supabase = createBrowserClient(supabaseUrl, supabaseAnonKey);
 
 // ─── Auth helpers ────────────────────────────────────────────────────────────
 

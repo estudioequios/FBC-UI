@@ -1,8 +1,13 @@
+import { createServerClient } from '@supabase/ssr';
 import { NextRequest, NextResponse } from 'next/server';
 
 /**
- * Route protection middleware.
- * Checks for a Supabase auth cookie to guard private routes.
+ * Route protection middleware using @supabase/ssr.
+ *
+ * createServerClient wires up cookie reads/writes so the auth token
+ * is propagated correctly between browser and server.  It also refreshes
+ * the session (rotates the access token) on every request, which keeps
+ * the cookie fresh.
  *
  * Protected: /dashboard, /brand/*
  * Public:    /, /login, /register, /pricing, /auth/*
@@ -11,31 +16,62 @@ import { NextRequest, NextResponse } from 'next/server';
 const PROTECTED = ['/dashboard', '/brand'];
 const AUTH_PAGES = ['/login', '/register'];
 
-export function middleware(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+export async function middleware(request: NextRequest) {
+  // Start with a plain next() response; cookie writes will be applied to it.
+  let response = NextResponse.next({ request });
 
-  // Check if this is a protected route
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll() {
+          return request.cookies.getAll();
+        },
+        setAll(cookiesToSet) {
+          // First write to the request (so Supabase internals see it)
+          cookiesToSet.forEach(({ name, value }) =>
+            request.cookies.set(name, value),
+          );
+          // Recreate the response so it carries the updated request cookies
+          response = NextResponse.next({ request });
+          // Then write to the response so the browser receives updated cookies
+          cookiesToSet.forEach(({ name, value, options }) =>
+            response.cookies.set(name, value, options),
+          );
+        },
+      },
+    },
+  );
+
+  // IMPORTANT: call getUser() so the session is refreshed and cookies updated.
+  // Do NOT add any logic between createServerClient and getUser().
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const { pathname } = request.nextUrl;
   const isProtected = PROTECTED.some((p) => pathname.startsWith(p));
   const isAuthPage = AUTH_PAGES.some((p) => pathname.startsWith(p));
 
-  // Supabase stores the session in cookies prefixed with `sb-`
-  const hasSession = request.cookies
-    .getAll()
-    .some((c) => c.name.startsWith('sb-') && c.name.endsWith('-auth-token'));
-
   // Redirect unauthenticated users away from protected routes
-  if (isProtected && !hasSession) {
+  if (isProtected && !user) {
     const loginUrl = new URL('/login', request.url);
     loginUrl.searchParams.set('next', pathname);
-    return NextResponse.redirect(loginUrl);
+    const redirectResponse = NextResponse.redirect(loginUrl);
+    // Copy any session cookies that were just set
+    response.cookies.getAll().forEach((cookie) => {
+      redirectResponse.cookies.set(cookie.name, cookie.value);
+    });
+    return redirectResponse;
   }
 
   // Redirect authenticated users away from auth pages
-  if (isAuthPage && hasSession) {
+  if (isAuthPage && user) {
     return NextResponse.redirect(new URL('/dashboard', request.url));
   }
 
-  return NextResponse.next();
+  return response;
 }
 
 export const config = {
