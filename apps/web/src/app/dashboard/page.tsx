@@ -324,6 +324,17 @@ function NewBrandModal({
         .single();
 
       if (dbError) throw new Error(dbError.message);
+
+      // Seed brief step so Step 1 opens pre-filled with name + industry
+      await supabase.from('brand_steps').upsert(
+        {
+          brand_id:  data.id,
+          step:      'brief',
+          step_data: { name: name.trim(), industry: industry || null },
+        },
+        { onConflict: 'brand_id,step' },
+      );
+
       onCreated(data.id);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Error al crear la marca');
