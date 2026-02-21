@@ -1,18 +1,331 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { supabase, getUser } from '@/lib/auth';
+
+// ─── Types ────────────────────────────────────────────────────────────────────
+
+interface Brand {
+  id: string;
+  name: string;
+  industry: string | null;
+  status: 'draft' | 'processing' | 'ready';
+  current_step: string;
+  created_at: string;
+  updated_at: string;
+}
+
+const STEP_LABELS: Record<string, string> = {
+  brief: '1 · Brief',
+  style: '2 · Estilo',
+  colors: '3 · Colores',
+  typography: '4 · Tipografía',
+  logo: '5 · Logo',
+  voice: '6 · Voz',
+  tagline: '7 · Tagline',
+  guidelines: '8 · Guidelines',
+};
+
+const STEP_ORDER = ['brief', 'style', 'colors', 'typography', 'logo', 'voice', 'tagline', 'guidelines'];
+
+function stepProgress(currentStep: string): number {
+  const idx = STEP_ORDER.indexOf(currentStep);
+  return idx < 0 ? 0 : idx;
+}
+
+// ─── Component ────────────────────────────────────────────────────────────────
+
 export default function DashboardPage() {
+  const router = useRouter();
+  const [brands, setBrands] = useState<Brand[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [showModal, setShowModal] = useState(false);
+
+  useEffect(() => {
+    fetchBrands();
+  }, []);
+
+  async function fetchBrands() {
+    setLoading(true);
+    const user = await getUser();
+    if (!user) { setLoading(false); router.push('/login'); return; }
+
+    const { data, error } = await supabase
+      .from('brands')
+      .select('id, name, industry, status, current_step, created_at, updated_at')
+      .eq('user_id', user.id)
+      .order('updated_at', { ascending: false });
+
+    if (!error) setBrands(data ?? []);
+    setLoading(false);
+  }
+
   return (
-    <main className="min-h-screen px-4 py-12">
-      <div className="mx-auto max-w-5xl">
-        <div className="flex items-center justify-between">
-          <h1 className="text-3xl font-bold text-fbc-dark">Mis Marcas</h1>
-          <a
-            href="/brand/new"
-            className="rounded-full bg-fbc-coral px-6 py-3 text-sm font-semibold text-white transition hover:opacity-90"
-          >
-            + Nueva Marca
-          </a>
+    <>
+      {/* Header row */}
+      <div className="mb-8 flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-fbc-dark">Mis Marcas</h1>
+          <p className="mt-0.5 text-sm text-fbc-gray">
+            {brands.length === 0 && !loading
+              ? 'Crea tu primera marca para empezar.'
+              : `${brands.length} marca${brands.length !== 1 ? 's' : ''}`}
+          </p>
         </div>
-        {/* TODO: Brand cards grid with status and currentStep */}
+        <button
+          onClick={() => setShowModal(true)}
+          className="rounded-full bg-fbc-coral px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90"
+        >
+          + Nueva Marca
+        </button>
       </div>
-    </main>
+
+      {/* Loading skeleton */}
+      {loading && (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="h-44 animate-pulse rounded-2xl bg-gray-100" />
+          ))}
+        </div>
+      )}
+
+      {/* Empty state */}
+      {!loading && brands.length === 0 && (
+        <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-gray-200 bg-white py-20 text-center">
+          <div className="mb-4 text-5xl">🚀</div>
+          <h2 className="text-lg font-semibold text-fbc-dark">Crea tu primera marca</h2>
+          <p className="mt-1 max-w-xs text-sm text-fbc-gray">
+            En 8 pasos guiados con IA tendrás tu Brand Book completo y descargable.
+          </p>
+          <button
+            onClick={() => setShowModal(true)}
+            className="mt-6 rounded-full bg-fbc-coral px-6 py-2.5 text-sm font-semibold text-white transition hover:opacity-90"
+          >
+            Empezar ahora
+          </button>
+        </div>
+      )}
+
+      {/* Brand grid */}
+      {!loading && brands.length > 0 && (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {brands.map((brand) => (
+            <BrandCard key={brand.id} brand={brand} />
+          ))}
+
+          {/* New brand tile */}
+          <button
+            onClick={() => setShowModal(true)}
+            className="flex min-h-44 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-gray-200 bg-white text-fbc-gray transition hover:border-fbc-coral hover:text-fbc-coral"
+          >
+            <span className="text-3xl">+</span>
+            <span className="mt-1 text-sm font-medium">Nueva Marca</span>
+          </button>
+        </div>
+      )}
+
+      {/* Creation modal */}
+      {showModal && (
+        <NewBrandModal
+          onClose={() => setShowModal(false)}
+          onCreated={(id) => router.push(`/brand/${id}/wizard/brief`)}
+        />
+      )}
+    </>
+  );
+}
+
+// ─── Brand Card ───────────────────────────────────────────────────────────────
+
+function BrandCard({ brand }: { brand: Brand }) {
+  const progress = stepProgress(brand.current_step);
+  const pct = Math.round((progress / STEP_ORDER.length) * 100);
+
+  const statusConfig = {
+    draft:      { label: 'Borrador',    cls: 'bg-gray-100 text-fbc-gray' },
+    processing: { label: 'Procesando',  cls: 'bg-yellow-50 text-yellow-700' },
+    ready:      { label: 'Listo',       cls: 'bg-green-50 text-green-700' },
+  }[brand.status] ?? { label: brand.status, cls: 'bg-gray-100 text-fbc-gray' };
+
+  const href =
+    brand.status === 'ready'
+      ? `/brand/${brand.id}/preview`
+      : `/brand/${brand.id}/wizard/${brand.current_step}`;
+
+  return (
+    <Link
+      href={href}
+      className="group flex flex-col rounded-2xl bg-white p-6 ring-1 ring-gray-100 transition hover:ring-fbc-coral/50 hover:shadow-md"
+    >
+      {/* Top row */}
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex-1 min-w-0">
+          <h2 className="truncate font-semibold text-fbc-dark group-hover:text-fbc-coral">
+            {brand.name || 'Sin nombre'}
+          </h2>
+          {brand.industry && (
+            <p className="mt-0.5 truncate text-xs text-fbc-gray">{brand.industry}</p>
+          )}
+        </div>
+        <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${statusConfig.cls}`}>
+          {statusConfig.label}
+        </span>
+      </div>
+
+      {/* Progress bar */}
+      <div className="mt-6">
+        <div className="mb-1.5 flex items-center justify-between text-xs text-fbc-gray">
+          <span>{STEP_LABELS[brand.current_step] ?? brand.current_step}</span>
+          <span>{pct}%</span>
+        </div>
+        <div className="h-1.5 w-full rounded-full bg-gray-100">
+          <div
+            className="h-1.5 rounded-full bg-fbc-coral transition-all"
+            style={{ width: `${pct}%` }}
+          />
+        </div>
+      </div>
+
+      {/* Footer */}
+      <div className="mt-4 flex items-center justify-between">
+        <span className="text-xs text-fbc-gray">
+          {new Date(brand.updated_at).toLocaleDateString('es-ES', {
+            day: 'numeric',
+            month: 'short',
+          })}
+        </span>
+        <span className="text-xs font-medium text-fbc-coral opacity-0 transition group-hover:opacity-100">
+          {brand.status === 'ready' ? 'Ver Brand Book →' : 'Continuar →'}
+        </span>
+      </div>
+    </Link>
+  );
+}
+
+// ─── New Brand Modal ──────────────────────────────────────────────────────────
+
+function NewBrandModal({
+  onClose,
+  onCreated,
+}: {
+  onClose: () => void;
+  onCreated: (id: string) => void;
+}) {
+  const [name, setName] = useState('');
+  const [industry, setIndustry] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const INDUSTRIES = [
+    'SaaS / Software',
+    'E-commerce',
+    'Consultoría',
+    'Salud / Bienestar',
+    'Educación',
+    'Fintech',
+    'Media / Contenido',
+    'Retail',
+    'Otro',
+  ];
+
+  async function handleCreate() {
+    if (!name.trim()) { setError('El nombre es obligatorio'); return; }
+    setError('');
+    setLoading(true);
+
+    try {
+      const user = await getUser();
+      if (!user) throw new Error('No autenticado');
+
+      const { data, error: dbError } = await supabase
+        .from('brands')
+        .insert({
+          user_id: user.id,
+          name: name.trim(),
+          industry: industry || null,
+          status: 'draft',
+          current_step: 'brief',
+        })
+        .select('id')
+        .single();
+
+      if (dbError) throw new Error(dbError.message);
+      onCreated(data.id);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Error al crear la marca');
+      setLoading(false);
+    }
+  }
+
+  return (
+    /* Backdrop */
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-fbc-dark/50 px-4 backdrop-blur-sm"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-xl">
+        <h2 className="text-xl font-bold text-fbc-dark">Nueva Marca</h2>
+        <p className="mt-1 text-sm text-fbc-gray">
+          Dale un nombre a tu marca. Podrás cambiarlo después.
+        </p>
+
+        <div className="mt-6 space-y-4">
+          {/* Name */}
+          <div>
+            <label className="mb-1.5 block text-sm font-medium text-fbc-dark">
+              Nombre de la marca *
+            </label>
+            <input
+              type="text"
+              placeholder="Acme Corp, MiStartup…"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && handleCreate()}
+              autoFocus
+              className="w-full rounded-lg border border-gray-200 px-4 py-2.5 text-sm outline-none transition focus:border-fbc-coral focus:ring-2 focus:ring-fbc-coral/20"
+            />
+          </div>
+
+          {/* Industry */}
+          <div>
+            <label className="mb-1.5 block text-sm font-medium text-fbc-dark">
+              Industria <span className="text-fbc-gray">(opcional)</span>
+            </label>
+            <select
+              value={industry}
+              onChange={(e) => setIndustry(e.target.value)}
+              className="w-full rounded-lg border border-gray-200 px-4 py-2.5 text-sm outline-none transition focus:border-fbc-coral focus:ring-2 focus:ring-fbc-coral/20"
+            >
+              <option value="">Selecciona una industria…</option>
+              {INDUSTRIES.map((i) => (
+                <option key={i} value={i}>{i}</option>
+              ))}
+            </select>
+          </div>
+
+          {error && (
+            <p className="text-sm text-red-500">{error}</p>
+          )}
+        </div>
+
+        <div className="mt-6 flex gap-3">
+          <button
+            onClick={onClose}
+            className="flex-1 rounded-full border border-gray-200 py-2.5 text-sm font-medium text-fbc-gray transition hover:border-gray-300"
+          >
+            Cancelar
+          </button>
+          <button
+            onClick={handleCreate}
+            disabled={loading}
+            className="flex-1 rounded-full bg-fbc-coral py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-60"
+          >
+            {loading ? 'Creando…' : 'Crear y continuar →'}
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }

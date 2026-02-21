@@ -1,8 +1,11 @@
-import type { Config } from 'tailwindcss';
+const path = require('path');
 
-const config: Config = {
+/** @type {import('tailwindcss').Config} */
+module.exports = {
   darkMode: ['class'],
-  content: ['./src/**/*.{ts,tsx}'],
+  content: [
+    path.join(__dirname, './src/**/*.{js,ts,jsx,tsx,mdx}'),
+  ],
   theme: {
     extend: {
       colors: {
@@ -26,5 +29,3 @@ const config: Config = {
   },
   plugins: [require('tailwindcss-animate')],
 };
-
-export default config;
