@@ -79,7 +79,7 @@ export function ExportStep({ brandId }: { brandId: string }) {
     }
   }
 
-  function handleExport(fmt: ExportFormat) {
+  async function handleExport(fmt: ExportFormat) {
     // ── Free PDF ──────────────────────────────────────────────────────
     if (fmt.key === 'pdf') {
       openPreviewAndPrint(`/brand/${brandId}/preview`);
@@ -110,14 +110,14 @@ export function ExportStep({ brandId }: { brandId: string }) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ brandId, format: formatMap[fmt.key] }),
         });
-        const data = await res.json();
+        const data = (await res.json()) as { error?: string };
         if (!res.ok) {
-          showToast(`❌ ${data.error ?? 'Error al crear el export'}`);
+          showToast(`Error: ${data.error ?? 'Error al crear el export'}`);
         } else {
-          showToast(`🚀 ${fmt.label} en cola. Recibirás un email cuando esté listo.`);
+          showToast(`${fmt.label} en cola. Recibirás un email cuando esté listo.`);
         }
       } catch {
-        showToast(`❌ Error de red al crear el export`);
+        showToast('Error de red al crear el export');
       }
     }
   }

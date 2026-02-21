@@ -1,18 +1,6 @@
-'use client';
-
-import { useEffect } from 'react';
-import { useWizardStore } from '@/store/wizard';
-
-export function WizardLayoutClient({ brandId }: { brandId: string }) {
-  const { setStepData } = useWizardStore();
-
-  // Auto-save: debounced PATCH every 5s when isDirty
-  useEffect(() => {
-    const interval = setInterval(() => {
-      // TODO: Check isDirty flags and PATCH to API
-    }, 5000);
-    return () => clearInterval(interval);
-  }, [brandId]);
-
-  return null; // Logic-only component
-}
+// NOTE: This file is kept for reference only.
+// The actual wizard layout logic lives in:
+//   apps/web/src/app/brand/[id]/wizard/layout.tsx  (shell + sidebar + preview panel)
+//   apps/web/src/components/wizard/WizardHydrator.tsx (store hydration from Supabase)
+// This component is no longer imported anywhere.
+export {};

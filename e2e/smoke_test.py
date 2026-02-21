@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # Fast-Brand Creator -- E2E Smoke Tests
 # Cubre: landing, auth, pricing, rutas protegidas, api routes
+# Sprint 9: +checks para 10 pasos, SEO metadata, section headers ASCII
 
 import sys
 import io
@@ -48,14 +49,24 @@ def run_tests(page):
         "Sección de features visible",
         page.locator("text=30 minutos").count() > 0,
     )
+    check(
+        "How it works muestra 10 pasos (Sprint 8)",
+        page.locator("text=10 pasos").count() > 0,
+        "La landing debería mostrar '10 pasos' en la sección How it works",
+    )
 
     # ── 2. Pricing Page ──────────────────────────────────────────────────────
-    print("\n💰 Pricing Page")
+    print("\n[2] Pricing Page")
     page.goto(f"{BASE}/pricing")
     page.wait_for_load_state("networkidle")
 
     check(
-        "Título contiene 'Planes'",
+        "Titulo SEO contiene 'Precios' o 'Fast-Brand' (Sprint 8)",
+        "Precios" in page.title() or "Fast-Brand" in page.title(),
+        f"Title: {page.title()}",
+    )
+    check(
+        "Titulo contiene 'Planes'",
         "Brand Book" in page.content() or "Planes" in page.content(),
     )
     check(
@@ -80,7 +91,7 @@ def run_tests(page):
     )
 
     # ── 3. Auth Pages ─────────────────────────────────────────────────────────
-    print("\n🔐 Auth Pages")
+    print("\n[3] Auth Pages")
     page.goto(f"{BASE}/login")
     page.wait_for_load_state("networkidle")
 
@@ -115,7 +126,7 @@ def run_tests(page):
     )
 
     # ── 4. Middleware — Protected Routes ────────────────────────────────────
-    print("\n🛡️ Middleware — Protected Routes")
+    print("\n[4] Middleware — Protected Routes")
     page.goto(f"{BASE}/dashboard")
     page.wait_for_load_state("networkidle")
     check(
@@ -138,7 +149,7 @@ def run_tests(page):
     )
 
     # ── 5. Login Form Validations ────────────────────────────────────────────
-    print("\n📋 Login Form Validation")
+    print("\n[5] Login Form Validation")
     page.goto(f"{BASE}/login")
     page.wait_for_load_state("networkidle")
 
@@ -153,7 +164,7 @@ def run_tests(page):
         )
 
     # ── 6. API Routes — Public Endpoints ────────────────────────────────────
-    print("\n🔌 API Routes")
+    print("\n[6] API Routes")
     # Test Stripe checkout redirect (no env → pricing redirect)
     response = page.request.get(f"{BASE}/api/billing/checkout?plan=pro-monthly")
     check(
@@ -163,7 +174,7 @@ def run_tests(page):
         f"Status: {response.status}, URL: {response.url[:80]}",
     )
 
-    # Test exports requires auth
+    # Test exports requires auth (POST)
     exports_resp = page.request.post(
         f"{BASE}/api/exports",
         data='{"brandId":"test","format":"pdf_watermarked"}',
@@ -173,6 +184,14 @@ def run_tests(page):
         "POST /api/exports requiere autenticación (401)",
         exports_resp.status == 401,
         f"Status: {exports_resp.status}",
+    )
+
+    # Test exports GET also requires auth
+    exports_get = page.request.get(f"{BASE}/api/exports?exportId=test-id")
+    check(
+        "GET /api/exports requiere autenticación (401)",
+        exports_get.status == 401,
+        f"Status: {exports_get.status}",
     )
 
     # Test taglines API
@@ -203,7 +222,7 @@ def run_tests(page):
         )
 
     # ── 7. Pricing Page — Interactivity ─────────────────────────────────────
-    print("\n🖱️ Pricing — Interactivity")
+    print("\n[7] Pricing — Interactivity")
     page.goto(f"{BASE}/pricing")
     page.wait_for_load_state("networkidle")
 
@@ -219,7 +238,7 @@ def run_tests(page):
     )
 
     # ── 8. Brand Book Preview Error State ────────────────────────────────────
-    print("\n📖 Brand Book Preview — Error Handling")
+    print("\n[8] Brand Book Preview — Error Handling")
     page.goto(f"{BASE}/brand/nonexistent-id/preview")
     page.wait_for_load_state("networkidle")
 
@@ -232,7 +251,7 @@ def run_tests(page):
 
 def main():
     print("=" * 60)
-    print("  Fast-Brand Creator -- E2E Smoke Tests")
+    print("  Fast-Brand Creator -- E2E Smoke Tests (Sprint 9)")
     print("=" * 60)
 
     with sync_playwright() as p:
