@@ -63,6 +63,14 @@ const VOICE_LABELS: Record<string, string> = {
   friendly: 'Cercana y Empática',
 };
 
+// Attributes per voice profile — mirrors VoiceStep.tsx VOICE_PROFILES
+const VOICE_ATTRIBUTES: Record<string, string[]> = {
+  direct:        ['Concisa', 'Segura', 'Eficiente', 'Honesta', 'Clara'],
+  inspirational: ['Motivadora', 'Aspiracional', 'Energética', 'Positiva', 'Visionaria'],
+  technical:     ['Precisa', 'Analítica', 'Experta', 'Rigurosa', 'Factual'],
+  friendly:      ['Empática', 'Cálida', 'Accesible', 'Auténtica', 'Confiable'],
+};
+
 const STYLE_LABELS: Record<string, string> = {
   minimal: 'Minimal',
   bold: 'Bold',
@@ -133,7 +141,7 @@ export default function PreviewPage({ params }: { params: { id: string } }) {
           logoSvg:       String(logo['logoUrl']           ?? ''),
           logoShape:     String(logo['shape']             ?? 'circle'),
           voiceProfile:  String(voice['voiceProfile']     ?? 'direct'),
-          voiceAttributes: (voice['quizAnswers'] as string[]) ? ['Concisa', 'Segura', 'Clara', 'Eficiente', 'Honesta'] : [],
+          voiceAttributes: VOICE_ATTRIBUTES[String(voice['voiceProfile'] ?? 'direct')] ?? ['Concisa', 'Segura', 'Clara'],
           initials:      name.trim().split(/\s+/).reduce((acc, w, i, arr) =>
             i === 0 || i === arr.length - 1 ? acc + w[0]!.toUpperCase() : acc, '').slice(0, 2),
         });

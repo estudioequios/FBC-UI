@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # Fast-Brand Creator -- E2E Smoke Tests
 # Cubre: landing, auth, pricing, rutas protegidas, api routes
-# Sprint 9: +checks para 10 pasos, SEO metadata, section headers ASCII
+# Sprint 10: taglines exact-count check, auth/callback route, voice attrs fix
 
 import sys
 import io
@@ -213,13 +213,21 @@ def run_tests(page):
             str(body)[:100],
         )
         check(
-            "Al menos 1 tagline generado",
-            len(body.get("taglines", [])) >= 1,
+            "Exactamente 3 taglines generados (fallback)",
+            len(body.get("taglines", [])) == 3,
+            f"Got {len(body.get('taglines', []))}",
         )
         check(
             "Modo fallback activado (sin ANTHROPIC_API_KEY en dev)",
             body.get("fallback", False),
         )
+        if body.get("taglines"):
+            first = body["taglines"][0]
+            check(
+                "Tagline tiene campos tagline, tone y rationale",
+                "tagline" in first and "tone" in first and "rationale" in first,
+                str(first)[:80],
+            )
 
     # ── 7. Pricing Page — Interactivity ─────────────────────────────────────
     print("\n[7] Pricing — Interactivity")
@@ -237,8 +245,18 @@ def run_tests(page):
         page.get_by_text("cancelo").count() > 0,
     )
 
-    # ── 8. Brand Book Preview Error State ────────────────────────────────────
-    print("\n[8] Brand Book Preview — Error Handling")
+    # ── 8. Auth Callback Route ────────────────────────────────────────────────
+    print("\n[8] Auth Callback Route")
+    # /auth/callback without a code → should redirect to /login?error=...
+    resp = page.request.get(f"{BASE}/auth/callback")
+    check(
+        "GET /auth/callback sin code redirige a /login con error",
+        "login" in resp.url,
+        f"URL: {resp.url[:80]}",
+    )
+
+    # ── 9. Brand Book Preview Error State ────────────────────────────────────
+    print("\n[9] Brand Book Preview — Error Handling")
     page.goto(f"{BASE}/brand/nonexistent-id/preview")
     page.wait_for_load_state("networkidle")
 
@@ -251,7 +269,7 @@ def run_tests(page):
 
 def main():
     print("=" * 60)
-    print("  Fast-Brand Creator -- E2E Smoke Tests (Sprint 9)")
+    print("  Fast-Brand Creator -- E2E Smoke Tests (Sprint 10)")
     print("=" * 60)
 
     with sync_playwright() as p:
