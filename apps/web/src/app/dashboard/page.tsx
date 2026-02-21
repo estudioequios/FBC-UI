@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase, getUser } from '@/lib/auth';
+import { useSubscription } from '@/hooks/useSubscription';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -26,28 +27,91 @@ const STEP_LABELS: Record<string, string> = {
   voice: '6 · Voz',
   tagline: '7 · Tagline',
   guidelines: '8 · Guidelines',
+  preview: '9 · Preview',
+  export: '10 · Exportar',
 };
 
-const STEP_ORDER = ['brief', 'style', 'colors', 'typography', 'logo', 'voice', 'tagline', 'guidelines'];
+const STEP_ORDER = [
+  'brief', 'style', 'colors', 'typography',
+  'logo', 'voice', 'tagline', 'guidelines', 'preview', 'export',
+];
 
 function stepProgress(currentStep: string): number {
   const idx = STEP_ORDER.indexOf(currentStep);
   return idx < 0 ? 0 : idx;
 }
 
+// ─── Upgrade Banner ───────────────────────────────────────────────────────────
+
+function UpgradeBanner({ onDismiss }: { onDismiss: () => void }) {
+  return (
+    <div className="mb-6 flex items-start gap-4 rounded-2xl bg-gradient-to-r from-fbc-coral to-orange-400 p-5 text-white shadow-lg">
+      <span className="mt-0.5 shrink-0 text-2xl">🎉</span>
+      <div className="flex-1 min-w-0">
+        <p className="font-bold text-lg leading-tight">¡Bienvenido a Fast-Brand Pro!</p>
+        <p className="mt-0.5 text-sm text-white/90">
+          Ahora tienes acceso a PDF sin marca de agua, exportación DOCX, ZIP de assets e IA ilimitada.
+          ¡Empieza exportando tu Brand Book!
+        </p>
+      </div>
+      <button
+        onClick={onDismiss}
+        className="shrink-0 rounded-full bg-white/20 p-1 hover:bg-white/30 transition"
+        aria-label="Cerrar"
+      >
+        <svg className="h-4 w-4" viewBox="0 0 16 16" fill="currentColor">
+          <path d="M4.28 3.22a.75.75 0 0 0-1.06 1.06L6.94 8l-3.72 3.72a.75.75 0 1 0 1.06 1.06L8 9.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L9.06 8l3.72-3.72a.75.75 0 0 0-1.06-1.06L8 6.94 4.28 3.22Z"/>
+        </svg>
+      </button>
+    </div>
+  );
+}
+
+// ─── Free plan CTA ────────────────────────────────────────────────────────────
+
+function FreeUpgradeCta() {
+  return (
+    <div className="mb-6 flex items-center justify-between gap-4 rounded-2xl border border-fbc-coral/20 bg-fbc-coral/5 p-5">
+      <div>
+        <p className="font-semibold text-fbc-dark">Estás en el plan Gratis</p>
+        <p className="mt-0.5 text-sm text-fbc-gray">
+          Exporta sin marca de agua, descarga DOCX y ZIP con el Plan Pro.
+        </p>
+      </div>
+      <Link
+        href="/pricing"
+        className="shrink-0 rounded-full bg-fbc-coral px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90"
+      >
+        Ver Pro →
+      </Link>
+    </div>
+  );
+}
+
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function DashboardPage() {
-  const router = useRouter();
-  const [brands, setBrands] = useState<Brand[]>([]);
-  const [loading, setLoading] = useState(true);
+  const router       = useRouter();
+  const searchParams = useSearchParams();
+  const { isPro, loading: planLoading } = useSubscription();
+
+  const [brands,    setBrands]    = useState<Brand[]>([]);
+  const [loading,   setLoading]   = useState(true);
   const [showModal, setShowModal] = useState(false);
+  const [showBanner, setShowBanner] = useState(false);
 
+  // Show upgrade banner when coming back from Stripe
   useEffect(() => {
-    fetchBrands();
-  }, []);
+    if (searchParams.get('upgraded') === '1') {
+      setShowBanner(true);
+      // Clean URL without reloading
+      const url = new URL(window.location.href);
+      url.searchParams.delete('upgraded');
+      window.history.replaceState({}, '', url.toString());
+    }
+  }, [searchParams]);
 
-  async function fetchBrands() {
+  const fetchBrands = useCallback(async () => {
     setLoading(true);
     const user = await getUser();
     if (!user) { setLoading(false); router.push('/login'); return; }
@@ -60,14 +124,29 @@ export default function DashboardPage() {
 
     if (!error) setBrands(data ?? []);
     setLoading(false);
-  }
+  }, [router]);
+
+  useEffect(() => { fetchBrands(); }, [fetchBrands]);
 
   return (
     <>
+      {/* Upgrade banner (after Stripe redirect) */}
+      {showBanner && <UpgradeBanner onDismiss={() => setShowBanner(false)} />}
+
+      {/* Free plan upsell (once plan is loaded and user is not Pro) */}
+      {!planLoading && !isPro && !showBanner && <FreeUpgradeCta />}
+
       {/* Header row */}
       <div className="mb-8 flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-fbc-dark">Mis Marcas</h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-bold text-fbc-dark">Mis Marcas</h1>
+            {!planLoading && isPro && (
+              <span className="rounded-full bg-fbc-coral/10 px-2.5 py-0.5 text-xs font-bold text-fbc-coral">
+                PRO ✓
+              </span>
+            )}
+          </div>
           <p className="mt-0.5 text-sm text-fbc-gray">
             {brands.length === 0 && !loading
               ? 'Crea tu primera marca para empezar.'
@@ -97,7 +176,7 @@ export default function DashboardPage() {
           <div className="mb-4 text-5xl">🚀</div>
           <h2 className="text-lg font-semibold text-fbc-dark">Crea tu primera marca</h2>
           <p className="mt-1 max-w-xs text-sm text-fbc-gray">
-            En 8 pasos guiados con IA tendrás tu Brand Book completo y descargable.
+            En 10 pasos guiados con IA tendrás tu Brand Book completo y descargable.
           </p>
           <button
             onClick={() => setShowModal(true)}
@@ -213,21 +292,14 @@ function NewBrandModal({
   onClose: () => void;
   onCreated: (id: string) => void;
 }) {
-  const [name, setName] = useState('');
+  const [name,     setName]     = useState('');
   const [industry, setIndustry] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [loading,  setLoading]  = useState(false);
+  const [error,    setError]    = useState('');
 
   const INDUSTRIES = [
-    'SaaS / Software',
-    'E-commerce',
-    'Consultoría',
-    'Salud / Bienestar',
-    'Educación',
-    'Fintech',
-    'Media / Contenido',
-    'Retail',
-    'Otro',
+    'SaaS / Software', 'E-commerce', 'Consultoría', 'Salud / Bienestar',
+    'Educación', 'Fintech', 'Media / Contenido', 'Retail', 'Otro',
   ];
 
   async function handleCreate() {
@@ -242,10 +314,10 @@ function NewBrandModal({
       const { data, error: dbError } = await supabase
         .from('brands')
         .insert({
-          user_id: user.id,
-          name: name.trim(),
-          industry: industry || null,
-          status: 'draft',
+          user_id:      user.id,
+          name:         name.trim(),
+          industry:     industry || null,
+          status:       'draft',
           current_step: 'brief',
         })
         .select('id')
@@ -260,7 +332,6 @@ function NewBrandModal({
   }
 
   return (
-    /* Backdrop */
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-fbc-dark/50 px-4 backdrop-blur-sm"
       onClick={(e) => e.target === e.currentTarget && onClose()}
@@ -305,9 +376,7 @@ function NewBrandModal({
             </select>
           </div>
 
-          {error && (
-            <p className="text-sm text-red-500">{error}</p>
-          )}
+          {error && <p className="text-sm text-red-500">{error}</p>}
         </div>
 
         <div className="mt-6 flex gap-3">
