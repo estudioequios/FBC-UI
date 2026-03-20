@@ -1,3 +1,5 @@
+import type { VoiceAxes, TaglineApproach } from './brand';
+
 /** Standard API error response */
 export interface ApiError {
   error: string;
@@ -53,19 +55,27 @@ export interface UpdateStepBody {
   completed: boolean;
 }
 
-/** AI */
+/** AI — Taglines */
 export interface TaglineOption {
   tagline: string;
   rationale: string;
   tone: 'emotional' | 'aspirational' | 'functional' | 'bold';
+  approach?: TaglineApproach;
+}
+
+export interface TaglinesGenerateBody {
+  approach?: TaglineApproach;
 }
 
 export interface TaglinesResponse {
   taglines: TaglineOption[];
 }
 
+/** AI — Voice (v1.1: axes-based) */
 export interface VoiceGenerateBody {
-  quizAnswers: string[];
+  axes: VoiceAxes;
+  /** @deprecated Use axes. Kept for backward compat. */
+  quizAnswers?: string[];
 }
 
 export interface VoiceResponse {
@@ -75,17 +85,81 @@ export interface VoiceResponse {
     context: string;
     text: string;
   }[];
+  statusBars?: {
+    energia: number;
+    emocionalidad: number;
+    racionalidad: number;
+  };
+}
+
+/** AI — Coherence Check */
+export interface CoherenceCheckBody {
+  brandId: string;
+}
+
+export interface CoherenceCheckResponse {
+  overallScore: number;        // 0-100
+  dimensions: {
+    colorStyle: number;        // color + style alignment
+    voicePersonality: number;  // voice + personality alignment
+    typographyIndustry: number; // typography + industry alignment
+  };
+  insights: string[];
+  grade: 'A+' | 'A' | 'B' | 'C' | 'D';
+}
+
+/** AI — Brand Summary */
+export interface BrandSummaryBody {
+  brandId: string;
+}
+
+export interface BrandSummaryResponse {
+  summary: string;
+  suggestedUsages: string[];
+}
+
+/** AI — Style Suggestions */
+export interface StyleSuggestionsBody {
+  industry: string;
+  personality: string[];
+  propuestaDeValor?: string;
+}
+
+export interface StyleSuggestionsResponse {
+  rankings: {
+    preset: 'minimal' | 'bold' | 'playful' | 'corporate' | 'tech';
+    score: number;
+    reason: string;
+  }[];
 }
 
 /** Colors */
 export interface GenerateColorsBody {
   primaryHex: string;
+  harmony?: 'analogous' | 'complementary' | 'triadic' | 'split-complementary' | 'default';
+}
+
+export interface ExtractColorsBody {
+  imageUrl: string;
+}
+
+export interface ExtractColorsResponse {
+  colors: string[];  // 5-6 dominant hex colors
 }
 
 /** Logo */
 export interface GenerateLogoBody {
   shape: 'circle' | 'square' | 'hex';
   fontWeight: string;
+}
+
+export interface LogoUploadBody {
+  brandId: string;
+}
+
+export interface LogoCoherenceResponse {
+  coherenceScore: number;
+  suggestions: string[];
 }
 
 /** Exports */

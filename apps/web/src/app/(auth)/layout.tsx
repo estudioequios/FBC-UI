@@ -13,7 +13,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       {/* Minimal top bar */}
       <header className="flex items-center justify-between px-8 py-5">
         <Link href="/" className="text-xl font-bold tracking-tight text-fbc-dark">
-          Fast-Brand <span className="text-fbc-coral">Creator</span>
+          Fast-Brand <span className="text-fbc-violet">Creator</span>
         </Link>
       </header>
 

@@ -108,7 +108,7 @@ export default function LandingPage() {
       <nav className="fixed top-0 z-50 w-full border-b border-gray-100 bg-white/80 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
           <Link href="/" className="text-xl font-bold tracking-tight text-fbc-dark">
-            Fast-Brand <span className="text-fbc-coral">Creator</span>
+            Fast-Brand <span className="text-fbc-violet">Creator</span>
           </Link>
           <div className="flex items-center gap-6">
             <Link href="#features" className="hidden text-sm text-fbc-gray transition-colors hover:text-fbc-dark sm:block">
@@ -122,7 +122,7 @@ export default function LandingPage() {
             </Link>
             <Link
               href="/register"
-              className="rounded-full bg-fbc-coral px-5 py-2 text-sm font-semibold text-white transition hover:opacity-90"
+              className="rounded-full bg-fbc-violet px-5 py-2 text-sm font-semibold text-white transition hover:opacity-90"
             >
               Empezar gratis
             </Link>
@@ -132,13 +132,13 @@ export default function LandingPage() {
 
       {/* Hero */}
       <section className="flex min-h-screen flex-col items-center justify-center px-6 pt-20 text-center">
-        <div className="inline-flex items-center gap-2 rounded-full border border-fbc-coral/30 bg-fbc-coral/5 px-4 py-1.5 text-sm font-medium text-fbc-coral">
-          <span className="h-2 w-2 animate-pulse rounded-full bg-fbc-coral" />
+        <div className="inline-flex items-center gap-2 rounded-full border border-fbc-violet/30 bg-fbc-violet/5 px-4 py-1.5 text-sm font-medium text-fbc-violet">
+          <span className="h-2 w-2 animate-pulse rounded-full bg-fbc-violet" />
           Lanzamiento — acceso gratuito disponible
         </div>
         <h1 className="mt-8 max-w-4xl text-5xl font-bold tracking-tight text-fbc-dark md:text-7xl">
           Tu Brand Book listo en{' '}
-          <span className="text-fbc-coral">30 minutos.</span>
+          <span className="text-fbc-violet">30 minutos.</span>
         </h1>
         <p className="mt-6 max-w-2xl text-xl leading-relaxed text-fbc-gray">
           Fast-Brand Creator guía a tu startup por 10 pasos con IA para generar
@@ -147,7 +147,7 @@ export default function LandingPage() {
         <div className="mt-10 flex flex-col items-center gap-4 sm:flex-row">
           <Link
             href="/register"
-            className="rounded-full bg-fbc-coral px-8 py-4 text-lg font-semibold text-white transition hover:opacity-90"
+            className="rounded-full bg-fbc-violet px-8 py-4 text-lg font-semibold text-white transition hover:opacity-90"
           >
             Crear mi marca — Es gratis
           </Link>
@@ -177,10 +177,10 @@ export default function LandingPage() {
                   <div
                     key={step}
                     className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm ${
-                      i < 4 ? 'bg-fbc-coral/10 font-medium text-fbc-coral' : 'text-fbc-gray'
+                      i < 4 ? 'bg-fbc-violet/10 font-medium text-fbc-violet' : 'text-fbc-gray'
                     }`}
                   >
-                    <span className={`h-2 w-2 rounded-full ${i < 4 ? 'bg-fbc-coral' : 'bg-gray-200'}`} />
+                    <span className={`h-2 w-2 rounded-full ${i < 4 ? 'bg-fbc-violet' : 'bg-gray-200'}`} />
                     {step}
                   </div>
                 ))}
@@ -243,7 +243,7 @@ export default function LandingPage() {
           <div className="mt-16 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {steps.map((step) => (
               <div key={step.number} className="rounded-2xl border border-gray-100 p-6">
-                <span className="text-4xl font-black text-fbc-coral/20">{step.number}</span>
+                <span className="text-4xl font-black text-fbc-violet/20">{step.number}</span>
                 <h3 className="mt-2 font-bold text-fbc-dark">{step.title}</h3>
                 <p className="mt-1 text-sm leading-relaxed text-fbc-gray">{step.description}</p>
               </div>
@@ -270,7 +270,7 @@ export default function LandingPage() {
                 }`}
               >
                 {plan.highlight && (
-                  <span className="inline-block rounded-full bg-fbc-coral px-3 py-1 text-xs font-semibold text-white">
+                  <span className="inline-block rounded-full bg-fbc-violet px-3 py-1 text-xs font-semibold text-white">
                     Más popular
                   </span>
                 )}
@@ -290,7 +290,7 @@ export default function LandingPage() {
                   {plan.features.map((feat) => (
                     <li key={feat} className="flex items-center gap-2 text-sm">
                       <svg
-                        className="h-4 w-4 flex-shrink-0 text-fbc-coral"
+                        className="h-4 w-4 flex-shrink-0 text-fbc-violet"
                         fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}
                       >
                         <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
@@ -303,7 +303,7 @@ export default function LandingPage() {
                   href={plan.href}
                   className={`mt-8 block w-full rounded-full px-6 py-3 text-center font-semibold transition ${
                     plan.highlight
-                      ? 'bg-fbc-coral text-white hover:opacity-90'
+                      ? 'bg-fbc-violet text-white hover:opacity-90'
                       : 'border border-gray-200 text-fbc-dark hover:bg-gray-50'
                   }`}
                 >
@@ -326,7 +326,7 @@ export default function LandingPage() {
           </p>
           <Link
             href="/register"
-            className="mt-10 inline-block rounded-full bg-fbc-coral px-10 py-4 text-lg font-semibold text-white transition hover:opacity-90"
+            className="mt-10 inline-block rounded-full bg-fbc-violet px-10 py-4 text-lg font-semibold text-white transition hover:opacity-90"
           >
             Crear mi Brand Book — Es gratis
           </Link>

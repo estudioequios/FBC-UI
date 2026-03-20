@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { Suspense, useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase, getUser } from '@/lib/auth';
 import { useSubscription } from '@/hooks/useSubscription';
+import { INDUSTRY_CATEGORIES } from '@fbc/types';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -38,14 +39,15 @@ const STEP_ORDER = [
 
 function stepProgress(currentStep: string): number {
   const idx = STEP_ORDER.indexOf(currentStep);
-  return idx < 0 ? 0 : idx;
+  // Use idx+1 so "on step N" means N steps completed → export (idx 9) = 10/10 = 100 %
+  return idx < 0 ? 0 : idx + 1;
 }
 
 // ─── Upgrade Banner ───────────────────────────────────────────────────────────
 
 function UpgradeBanner({ onDismiss }: { onDismiss: () => void }) {
   return (
-    <div className="mb-6 flex items-start gap-4 rounded-2xl bg-gradient-to-r from-fbc-coral to-orange-400 p-5 text-white shadow-lg">
+    <div className="mb-6 flex items-start gap-4 rounded-2xl bg-gradient-to-r from-fbc-violet to-orange-400 p-5 text-white shadow-lg">
       <span className="mt-0.5 shrink-0 text-2xl">🎉</span>
       <div className="flex-1 min-w-0">
         <p className="font-bold text-lg leading-tight">¡Bienvenido a Fast-Brand Pro!</p>
@@ -71,7 +73,7 @@ function UpgradeBanner({ onDismiss }: { onDismiss: () => void }) {
 
 function FreeUpgradeCta() {
   return (
-    <div className="mb-6 flex items-center justify-between gap-4 rounded-2xl border border-fbc-coral/20 bg-fbc-coral/5 p-5">
+    <div className="mb-6 flex items-center justify-between gap-4 rounded-2xl border border-fbc-violet/20 bg-fbc-violet/5 p-5">
       <div>
         <p className="font-semibold text-fbc-dark">Estás en el plan Gratis</p>
         <p className="mt-0.5 text-sm text-fbc-gray">
@@ -80,7 +82,7 @@ function FreeUpgradeCta() {
       </div>
       <Link
         href="/pricing"
-        className="shrink-0 rounded-full bg-fbc-coral px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90"
+        className="shrink-0 rounded-full bg-fbc-violet px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90"
       >
         Ver Pro →
       </Link>
@@ -90,7 +92,17 @@ function FreeUpgradeCta() {
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
+// Next.js 14 requires useSearchParams() to be inside a Suspense boundary.
+// DashboardPageInner holds all the real logic; DashboardPage is the thin wrapper.
 export default function DashboardPage() {
+  return (
+    <Suspense fallback={null}>
+      <DashboardPageInner />
+    </Suspense>
+  );
+}
+
+function DashboardPageInner() {
   const router       = useRouter();
   const searchParams = useSearchParams();
   const { isPro, loading: planLoading } = useSubscription();
@@ -142,7 +154,7 @@ export default function DashboardPage() {
           <div className="flex items-center gap-2">
             <h1 className="text-2xl font-bold text-fbc-dark">Mis Marcas</h1>
             {!planLoading && isPro && (
-              <span className="rounded-full bg-fbc-coral/10 px-2.5 py-0.5 text-xs font-bold text-fbc-coral">
+              <span className="rounded-full bg-fbc-violet/10 px-2.5 py-0.5 text-xs font-bold text-fbc-violet">
                 PRO ✓
               </span>
             )}
@@ -155,7 +167,7 @@ export default function DashboardPage() {
         </div>
         <button
           onClick={() => setShowModal(true)}
-          className="rounded-full bg-fbc-coral px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90"
+          className="rounded-full bg-fbc-violet px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90"
         >
           + Nueva Marca
         </button>
@@ -180,7 +192,7 @@ export default function DashboardPage() {
           </p>
           <button
             onClick={() => setShowModal(true)}
-            className="mt-6 rounded-full bg-fbc-coral px-6 py-2.5 text-sm font-semibold text-white transition hover:opacity-90"
+            className="mt-6 rounded-full bg-fbc-violet px-6 py-2.5 text-sm font-semibold text-white transition hover:opacity-90"
           >
             Empezar ahora
           </button>
@@ -197,7 +209,7 @@ export default function DashboardPage() {
           {/* New brand tile */}
           <button
             onClick={() => setShowModal(true)}
-            className="flex min-h-44 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-gray-200 bg-white text-fbc-gray transition hover:border-fbc-coral hover:text-fbc-coral"
+            className="flex min-h-44 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-gray-200 bg-white text-fbc-gray transition hover:border-fbc-violet hover:text-fbc-violet"
           >
             <span className="text-3xl">+</span>
             <span className="mt-1 text-sm font-medium">Nueva Marca</span>
@@ -222,26 +234,31 @@ function BrandCard({ brand }: { brand: Brand }) {
   const progress = stepProgress(brand.current_step);
   const pct = Math.round((progress / STEP_ORDER.length) * 100);
 
+  // Treat brands already at the export step as 'ready' even if the DB hasn't
+  // been updated yet (e.g. brands completed before this fix was deployed).
+  const effectiveStatus: Brand['status'] =
+    brand.current_step === 'export' ? 'ready' : brand.status;
+
   const statusConfig = {
     draft:      { label: 'Borrador',    cls: 'bg-gray-100 text-fbc-gray' },
     processing: { label: 'Procesando',  cls: 'bg-yellow-50 text-yellow-700' },
-    ready:      { label: 'Listo',       cls: 'bg-green-50 text-green-700' },
-  }[brand.status] ?? { label: brand.status, cls: 'bg-gray-100 text-fbc-gray' };
+    ready:      { label: 'Listo ✓',    cls: 'bg-green-50 text-green-700' },
+  }[effectiveStatus] ?? { label: effectiveStatus, cls: 'bg-gray-100 text-fbc-gray' };
 
   const href =
-    brand.status === 'ready'
+    effectiveStatus === 'ready'
       ? `/brand/${brand.id}/preview`
       : `/brand/${brand.id}/wizard/${brand.current_step}`;
 
   return (
     <Link
       href={href}
-      className="group flex flex-col rounded-2xl bg-white p-6 ring-1 ring-gray-100 transition hover:ring-fbc-coral/50 hover:shadow-md"
+      className="group flex flex-col rounded-2xl bg-white p-6 ring-1 ring-gray-100 transition hover:ring-fbc-violet/50 hover:shadow-md"
     >
       {/* Top row */}
       <div className="flex items-start justify-between gap-2">
         <div className="flex-1 min-w-0">
-          <h2 className="truncate font-semibold text-fbc-dark group-hover:text-fbc-coral">
+          <h2 className="truncate font-semibold text-fbc-dark group-hover:text-fbc-violet">
             {brand.name || 'Sin nombre'}
           </h2>
           {brand.industry && (
@@ -261,7 +278,7 @@ function BrandCard({ brand }: { brand: Brand }) {
         </div>
         <div className="h-1.5 w-full rounded-full bg-gray-100">
           <div
-            className="h-1.5 rounded-full bg-fbc-coral transition-all"
+            className="h-1.5 rounded-full bg-fbc-violet transition-all"
             style={{ width: `${pct}%` }}
           />
         </div>
@@ -275,8 +292,8 @@ function BrandCard({ brand }: { brand: Brand }) {
             month: 'short',
           })}
         </span>
-        <span className="text-xs font-medium text-fbc-coral opacity-0 transition group-hover:opacity-100">
-          {brand.status === 'ready' ? 'Ver Brand Book →' : 'Continuar →'}
+        <span className="text-xs font-medium text-fbc-violet opacity-0 transition group-hover:opacity-100">
+          {effectiveStatus === 'ready' ? 'Ver Brand Book →' : 'Continuar →'}
         </span>
       </div>
     </Link>
@@ -294,13 +311,18 @@ function NewBrandModal({
 }) {
   const [name,     setName]     = useState('');
   const [industry, setIndustry] = useState('');
+  const [search,   setSearch]   = useState('');
   const [loading,  setLoading]  = useState(false);
   const [error,    setError]    = useState('');
 
-  const INDUSTRIES = [
-    'SaaS / Software', 'E-commerce', 'Consultoría', 'Salud / Bienestar',
-    'Educación', 'Fintech', 'Media / Contenido', 'Retail', 'Otro',
-  ];
+  const filteredCategories = INDUSTRY_CATEGORIES
+    .map((cat) => ({
+      ...cat,
+      industries: cat.industries.filter((ind) =>
+        ind.toLowerCase().includes(search.toLowerCase()),
+      ),
+    }))
+    .filter((cat) => cat.industries.length > 0);
 
   async function handleCreate() {
     if (!name.trim()) { setError('El nombre es obligatorio'); return; }
@@ -366,7 +388,7 @@ function NewBrandModal({
               onChange={(e) => setName(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleCreate()}
               autoFocus
-              className="w-full rounded-lg border border-gray-200 px-4 py-2.5 text-sm outline-none transition focus:border-fbc-coral focus:ring-2 focus:ring-fbc-coral/20"
+              className="w-full rounded-lg border border-gray-200 px-4 py-2.5 text-sm outline-none transition focus:border-fbc-violet focus:ring-2 focus:ring-fbc-violet/20"
             />
           </div>
 
@@ -375,16 +397,31 @@ function NewBrandModal({
             <label className="mb-1.5 block text-sm font-medium text-fbc-dark">
               Industria <span className="text-fbc-gray">(opcional)</span>
             </label>
+            <input
+              type="text"
+              placeholder="Buscar industria…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="mb-2 w-full rounded-lg border border-gray-200 px-4 py-2 text-sm outline-none transition focus:border-fbc-violet focus:ring-2 focus:ring-fbc-violet/20"
+            />
             <select
               value={industry}
               onChange={(e) => setIndustry(e.target.value)}
-              className="w-full rounded-lg border border-gray-200 px-4 py-2.5 text-sm outline-none transition focus:border-fbc-coral focus:ring-2 focus:ring-fbc-coral/20"
+              size={6}
+              className="w-full rounded-lg border border-gray-200 px-2 py-1 text-sm outline-none transition focus:border-fbc-violet focus:ring-2 focus:ring-fbc-violet/20"
             >
-              <option value="">Selecciona una industria…</option>
-              {INDUSTRIES.map((i) => (
-                <option key={i} value={i}>{i}</option>
+              <option value="">— Selecciona una industria —</option>
+              {filteredCategories.map((cat) => (
+                <optgroup key={cat.label} label={cat.label}>
+                  {cat.industries.map((ind) => (
+                    <option key={ind} value={ind}>{ind}</option>
+                  ))}
+                </optgroup>
               ))}
             </select>
+            {industry && (
+              <p className="mt-1 text-xs text-fbc-violet">{industry}</p>
+            )}
           </div>
 
           {error && <p className="text-sm text-red-500">{error}</p>}
@@ -400,7 +437,7 @@ function NewBrandModal({
           <button
             onClick={handleCreate}
             disabled={loading}
-            className="flex-1 rounded-full bg-fbc-coral py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-60"
+            className="flex-1 rounded-full bg-fbc-violet py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-60"
           >
             {loading ? 'Creando…' : 'Crear y continuar →'}
           </button>

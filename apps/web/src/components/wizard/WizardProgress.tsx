@@ -30,7 +30,7 @@ export function WizardProgress() {
       {/* Progress bar */}
       <div className="mb-4 h-2 w-full overflow-hidden rounded-full bg-gray-200">
         <div
-          className="h-full rounded-full bg-fbc-coral transition-all duration-300"
+          className="h-full rounded-full bg-fbc-violet transition-all duration-300"
           style={{ width: `${progress}%` }}
         />
       </div>
@@ -41,7 +41,7 @@ export function WizardProgress() {
           key={step}
           className={`rounded-lg px-3 py-2 text-sm ${
             step === currentStep
-              ? 'bg-fbc-coral font-semibold text-white'
+              ? 'bg-fbc-violet font-semibold text-white'
               : steps[step]?.completed
                 ? 'text-fbc-dark'
                 : 'text-fbc-gray'

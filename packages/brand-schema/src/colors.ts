@@ -6,7 +6,7 @@ interface HSL {
   l: number;
 }
 
-interface ColorPalette {
+export interface ColorPalette {
   primary: ColorToken;
   secondary: ColorToken;
   accent: ColorToken;
@@ -18,6 +18,8 @@ interface ColorPalette {
   background: ColorToken;
   text: ColorToken;
 }
+
+export type ColorHarmony = 'analogous' | 'complementary' | 'triadic' | 'split-complementary' | 'default';
 
 export function hexToHsl(hex: string): HSL {
   const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
@@ -133,19 +135,46 @@ function tokenFromHex(hex: string, role: string): ColorToken {
   };
 }
 
-export function generatePalette(primaryHex: string): ColorPalette {
+/**
+ * Compute secondary and accent hue offsets based on the selected color harmony.
+ */
+function getHarmonyOffsets(harmony: ColorHarmony): { secondary: number; accent: number } {
+  switch (harmony) {
+    case 'analogous':
+      return { secondary: 30, accent: -30 };
+    case 'complementary':
+      return { secondary: 180, accent: 180 };
+    case 'triadic':
+      return { secondary: 120, accent: 240 };
+    case 'split-complementary':
+      return { secondary: 150, accent: 210 };
+    case 'default':
+    default:
+      return { secondary: 30, accent: 180 };
+  }
+}
+
+/**
+ * Generate a full color palette from a primary hex color.
+ * Optionally specify a color harmony mode for the secondary/accent generation.
+ */
+export function generatePalette(
+  primaryHex: string,
+  harmony: ColorHarmony = 'default',
+): ColorPalette {
   const hsl = hexToHsl(primaryHex);
+  const offsets = getHarmonyOffsets(harmony);
 
   return {
     primary: tokenFromHex(primaryHex, 'Primary Brand Color'),
     secondary: tokenFromHex(
-      hslToHex({ ...hsl, h: (hsl.h + 30) % 360 }),
+      hslToHex({ ...hsl, h: (hsl.h + offsets.secondary + 360) % 360 }),
       'Secondary',
     ),
     accent: tokenFromHex(
       hslToHex({
         ...hsl,
-        h: (hsl.h + 180) % 360,
+        h: (hsl.h + offsets.accent + 360) % 360,
         s: Math.min(hsl.s * 1.2, 100),
       }),
       'Accent',

@@ -5,6 +5,7 @@
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "dependencies": {
+    "@fbc/types": "workspace:*",
     "zod": "^3.22.0"
   },
   "devDependencies": {

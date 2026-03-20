@@ -57,7 +57,7 @@ export default function RegisterPage() {
     return (
       <div className="w-full max-w-md text-center">
         <div className="rounded-2xl bg-white px-8 py-10 shadow-sm ring-1 ring-gray-100">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-fbc-coral/10 text-3xl">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-fbc-violet/10 text-3xl">
             ✉️
           </div>
           <h2 className="text-xl font-bold text-fbc-dark">Revisa tu email</h2>
@@ -66,7 +66,7 @@ export default function RegisterPage() {
           </p>
           <Link
             href="/login"
-            className="mt-6 inline-block text-sm font-medium text-fbc-coral hover:underline"
+            className="mt-6 inline-block text-sm font-medium text-fbc-violet hover:underline"
           >
             Volver al inicio de sesión
           </Link>
@@ -83,7 +83,7 @@ export default function RegisterPage() {
           <h1 className="text-2xl font-bold text-fbc-dark">Crea tu cuenta gratis</h1>
           <p className="mt-1 text-sm text-fbc-gray">
             {'¿Ya tienes cuenta? '}
-            <Link href="/login" className="font-medium text-fbc-coral hover:underline">
+            <Link href="/login" className="font-medium text-fbc-violet hover:underline">
               Iniciar sesión
             </Link>
           </p>
@@ -151,7 +151,7 @@ export default function RegisterPage() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full rounded-full bg-fbc-coral py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full rounded-full bg-fbc-violet py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isSubmitting ? 'Creando cuenta…' : 'Crear cuenta gratis'}
           </button>
@@ -167,7 +167,7 @@ export default function RegisterPage() {
 // ─── Shared sub-components ────────────────────────────────────────────────────
 
 const inputCls =
-  'w-full rounded-lg border border-gray-200 px-4 py-2.5 text-sm text-fbc-dark placeholder:text-gray-300 outline-none transition focus:border-fbc-coral focus:ring-2 focus:ring-fbc-coral/20';
+  'w-full rounded-lg border border-gray-200 px-4 py-2.5 text-sm text-fbc-dark placeholder:text-gray-300 outline-none transition focus:border-fbc-violet focus:ring-2 focus:ring-fbc-violet/20';
 
 function Field({
   label,

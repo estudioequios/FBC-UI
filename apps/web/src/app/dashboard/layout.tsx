@@ -29,20 +29,20 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
           {/* Brand */}
           <Link href="/" className="text-xl font-bold tracking-tight text-fbc-dark">
-            Fast-Brand <span className="text-fbc-coral">Creator</span>
+            Fast-Brand <span className="text-fbc-violet">Creator</span>
           </Link>
 
           <div className="flex items-center gap-3">
             {/* Plan badge */}
             {!planLoading && (
               isPro ? (
-                <span className="rounded-full bg-fbc-coral/10 px-3 py-1 text-xs font-bold text-fbc-coral">
+                <span className="rounded-full bg-fbc-violet/10 px-3 py-1 text-xs font-bold text-fbc-violet">
                   PRO ✓
                 </span>
               ) : (
                 <Link
                   href="/pricing"
-                  className="rounded-full border border-fbc-coral/30 bg-fbc-coral/5 px-3 py-1 text-xs font-medium text-fbc-coral transition hover:bg-fbc-coral/10"
+                  className="rounded-full border border-fbc-violet/30 bg-fbc-violet/5 px-3 py-1 text-xs font-medium text-fbc-violet transition hover:bg-fbc-violet/10"
                 >
                   Actualizar a Pro →
                 </Link>
@@ -52,14 +52,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             {/* Nav links */}
             <Link
               href="/dashboard"
-              className="text-sm font-medium text-fbc-dark hover:text-fbc-coral"
+              className="text-sm font-medium text-fbc-dark hover:text-fbc-violet"
             >
               Mis Marcas
             </Link>
 
             <Link
               href="/pricing"
-              className="text-sm text-fbc-gray hover:text-fbc-coral"
+              className="text-sm text-fbc-gray hover:text-fbc-violet"
             >
               Planes
             </Link>
@@ -68,7 +68,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <button
               onClick={handleSignOut}
               disabled={signingOut}
-              className="rounded-full border border-gray-200 px-4 py-1.5 text-sm text-fbc-gray transition hover:border-fbc-coral hover:text-fbc-coral disabled:opacity-60"
+              className="rounded-full border border-gray-200 px-4 py-1.5 text-sm text-fbc-gray transition hover:border-fbc-violet hover:text-fbc-violet disabled:opacity-60"
             >
               {signingOut ? 'Saliendo…' : 'Cerrar sesión'}
             </button>

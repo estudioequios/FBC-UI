@@ -18,7 +18,11 @@ const server = Fastify({
 async function start() {
   // Plugins
   await server.register(cors, {
-    origin: process.env.APP_URL || 'http://localhost:3000',
+    // Equios Suite: allow both FBC web and P&E web origins
+    origin: [
+      process.env.APP_URL || 'http://localhost:3000',
+      process.env.PE_APP_URL || 'http://localhost:3002',
+    ],
     credentials: true,
   });
 

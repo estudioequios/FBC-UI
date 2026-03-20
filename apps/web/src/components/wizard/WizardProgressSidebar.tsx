@@ -6,16 +6,16 @@ import { useWizardStore } from '@/store/wizard';
 import { useShallow } from 'zustand/react/shallow';
 
 const STEPS = [
-  { key: 'brief',      label: 'Brief de marca',    num: 1  },
-  { key: 'style',      label: 'Estilo visual',      num: 2  },
-  { key: 'colors',     label: 'Paleta de colores',  num: 3  },
-  { key: 'typography', label: 'Tipografía',          num: 4  },
-  { key: 'logo',       label: 'Logomark',            num: 5  },
-  { key: 'voice',      label: 'Voz de marca',        num: 6  },
-  { key: 'tagline',    label: 'Taglines',             num: 7  },
-  { key: 'guidelines', label: 'Guidelines',           num: 8  },
-  { key: 'preview',    label: 'Vista previa',         num: 9  },
-  { key: 'export',     label: 'Exportar',             num: 10 },
+  { key: 'brief',      label: 'Brief de marca',    num: 1,  time: '~3 min' },
+  { key: 'style',      label: 'Estilo visual',      num: 2,  time: '~2 min' },
+  { key: 'colors',     label: 'Paleta de colores',  num: 3,  time: '~2 min' },
+  { key: 'typography', label: 'Tipografía',          num: 4,  time: '~2 min' },
+  { key: 'logo',       label: 'Logomark',            num: 5,  time: '~5 min' },
+  { key: 'voice',      label: 'Voz de marca',        num: 6,  time: '~5 min' },
+  { key: 'tagline',    label: 'Taglines',             num: 7,  time: '~4 min' },
+  { key: 'guidelines', label: 'Guidelines',           num: 8,  time: '~2 min' },
+  { key: 'preview',    label: 'Vista previa',         num: 9,  time: '~2 min' },
+  { key: 'export',     label: 'Exportar',             num: 10, time: '~1 min' },
 ] as const;
 
 interface Props {
@@ -41,7 +41,7 @@ export function WizardProgressSidebar({ brandId, brandName: brandNameProp }: Pro
       {/* Logo + back */}
       <div className="border-b border-gray-100 px-5 py-4">
         <Link href="/" className="text-lg font-bold tracking-tight text-fbc-dark">
-          Fast-Brand <span className="text-fbc-coral">Creator</span>
+          Fast-Brand <span className="text-fbc-violet">Creator</span>
         </Link>
       </div>
 
@@ -66,7 +66,7 @@ export function WizardProgressSidebar({ brandId, brandName: brandNameProp }: Pro
                   href={`/brand/${brandId}/wizard/${s.key}`}
                   className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition ${
                     isActive
-                      ? 'bg-fbc-coral/8 font-semibold text-fbc-coral'
+                      ? 'bg-fbc-violet/8 font-semibold text-fbc-violet'
                       : isCompleted
                       ? 'text-fbc-dark hover:bg-gray-50'
                       : 'text-fbc-gray hover:bg-gray-50 hover:text-fbc-dark'
@@ -76,7 +76,7 @@ export function WizardProgressSidebar({ brandId, brandName: brandNameProp }: Pro
                   <span
                     className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold transition ${
                       isActive
-                        ? 'bg-fbc-coral text-white'
+                        ? 'bg-fbc-violet text-white'
                         : isCompleted
                         ? 'bg-green-100 text-green-600'
                         : 'bg-gray-100 text-fbc-gray'
@@ -84,7 +84,12 @@ export function WizardProgressSidebar({ brandId, brandName: brandNameProp }: Pro
                   >
                     {isCompleted && !isActive ? '✓' : s.num}
                   </span>
-                  <span className="truncate">{s.label}</span>
+                  <span className="flex-1 truncate">{s.label}</span>
+                  {!isCompleted && (
+                    <span className="shrink-0 text-[10px] text-gray-300">
+                      {s.time}
+                    </span>
+                  )}
                 </Link>
               </li>
             );

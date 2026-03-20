@@ -14,28 +14,166 @@ export type VoiceProfile = 'direct' | 'inspirational' | 'technical' | 'friendly'
 
 export type LogoShape = 'circle' | 'square' | 'hex';
 
-/** Industry options for the brief step dropdown */
-export const INDUSTRIES = [
-  'SaaS / Software',
-  'Fintech',
-  'Healthtech',
-  'Edtech',
-  'E-commerce',
-  'Marketplace',
-  'AI / Machine Learning',
-  'Cybersecurity',
-  'Blockchain / Web3',
-  'IoT / Hardware',
-  'Media / Entertainment',
-  'Travel / Hospitality',
-  'Food / Beverage',
-  'Real Estate / Proptech',
-  'Logistics / Supply Chain',
-  'Clean Energy / Sustainability',
-  'Fashion / Beauty',
-  'Sports / Fitness',
-  'Legal / Compliance',
-  'Other',
-] as const;
+/** Voice slider axes — each value ranges from 0 to 100 */
+export interface VoiceAxes {
+  formalCercano: number;       // 0 = Formal, 100 = Cercano
+  racionalEmocional: number;   // 0 = Racional, 100 = Emocional
+  conservadorAudaz: number;    // 0 = Conservador, 100 = Audaz
+  tecnicoSimple: number;       // 0 = Tecnico, 100 = Simple
+}
+
+/** Color usage proportions (percentages, should sum to 100) */
+export interface ColorProportions {
+  primary: number;
+  secondary: number;
+  accent: number;
+  neutral: number;
+  background: number;
+}
+
+/** Logo variant types for the 6 automatic variants */
+export type LogoVariant =
+  | 'principal'
+  | 'logomark'
+  | 'wordmark'
+  | 'icon-app'
+  | 'monochrome'
+  | 'social-media';
+
+/** Strategic approach for tagline generation */
+export type TaglineApproach =
+  | 'impact'
+  | 'trust'
+  | 'innovation'
+  | 'community'
+  | 'results'
+  | 'purpose';
+
+/** Guideline rule classification */
+export type GuidelineClassification = 'critica' | 'recomendacion' | 'ajustable';
+
+/** Brand book export sections */
+export type BrandBookSection =
+  | 'fundamentos'
+  | 'personalidad-voz'
+  | 'identidad-visual'
+  | 'sistema-color'
+  | 'sistema-tipografico'
+  | 'aplicaciones'
+  | 'reglas-finales';
+
+/** Industry categories for grouped display */
+export interface IndustryCategory {
+  label: string;
+  industries: string[];
+}
+
+/** Industry options grouped by category */
+export const INDUSTRY_CATEGORIES: IndustryCategory[] = [
+  {
+    label: 'Tecnologia',
+    industries: [
+      'SaaS / Software',
+      'AI / Machine Learning',
+      'Cybersecurity',
+      'Blockchain / Web3',
+      'IoT / Hardware',
+      'Cloud / Infraestructura',
+      'Desarrollo de Apps',
+      'Big Data / Analytics',
+      'Robotica / Automatizacion',
+      'Realidad Virtual / AR',
+    ],
+  },
+  {
+    label: 'Finanzas y Negocios',
+    industries: [
+      'Fintech',
+      'Banca / Seguros',
+      'Contabilidad / Auditoria',
+      'Inversiones / Trading',
+      'Consulting / Asesoria',
+      'Legal / Compliance',
+      'Recursos Humanos',
+    ],
+  },
+  {
+    label: 'Comercio y Consumo',
+    industries: [
+      'E-commerce',
+      'Marketplace',
+      'Retail / Tienda Fisica',
+      'Food / Bebidas',
+      'Fashion / Beauty',
+      'Lujo / Premium',
+      'Productos para el Hogar',
+    ],
+  },
+  {
+    label: 'Salud y Bienestar',
+    industries: [
+      'Healthtech',
+      'Farmaceutica',
+      'Bienestar / Wellness',
+      'Fitness / Deportes',
+      'Nutricion',
+      'Salud Mental',
+    ],
+  },
+  {
+    label: 'Educacion y Cultura',
+    industries: [
+      'Edtech',
+      'Educacion Superior',
+      'Formacion Profesional',
+      'Media / Entretenimiento',
+      'Editorial / Contenido',
+      'Gaming / Videojuegos',
+      'Arte / Cultura',
+    ],
+  },
+  {
+    label: 'Servicios y Logistica',
+    industries: [
+      'Logistics / Supply Chain',
+      'Travel / Hospitality',
+      'Real Estate / Proptech',
+      'Transporte / Movilidad',
+      'Delivery / Ultima Milla',
+      'Servicios Profesionales',
+    ],
+  },
+  {
+    label: 'Industria y Sostenibilidad',
+    industries: [
+      'Clean Energy / Sostenibilidad',
+      'Agricultura / Agtech',
+      'Manufactura / Industria',
+      'Construccion / Arquitectura',
+      'Mineria / Recursos Naturales',
+    ],
+  },
+  {
+    label: 'Impacto Social',
+    industries: [
+      'ONG / Non-Profit',
+      'Gobierno / GovTech',
+      'Social Enterprise',
+      'Comunidad / Redes',
+    ],
+  },
+  {
+    label: 'Otros',
+    industries: [
+      'Startup (sin industria definida)',
+      'Marca Personal',
+      'Freelance / Independiente',
+      'Otro',
+    ],
+  },
+];
+
+/** Flat industry list for backward compatibility and validation */
+export const INDUSTRIES = INDUSTRY_CATEGORIES.flatMap((cat) => cat.industries);
 
 export type Industry = (typeof INDUSTRIES)[number];

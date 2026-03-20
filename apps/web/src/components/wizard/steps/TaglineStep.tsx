@@ -5,20 +5,77 @@ import { useRouter } from 'next/navigation';
 import { useWizardStore } from '@/store/wizard';
 import { StepShell } from '@/components/wizard/StepShell';
 import { saveStepData, advanceBrandStep, loadStepData } from '@/lib/wizard';
+import type { TaglineApproach } from '@fbc/types';
 
-// ── Types ───────────────────────────────────────────────────────────────────
+// ── Types ────────────────────────────────────────────────────────────────────
 
 interface TaglineOption {
-  tagline: string;
+  tagline:  string;
   rationale: string;
-  tone: string;
+  tone:     string;
+  approach?: TaglineApproach;
 }
 
-const TONE_STYLES: Record<string, { label: string; cls: string }> = {
-  emotional:    { label: 'Emocional',    cls: 'bg-purple-50 text-purple-700' },
-  aspirational: { label: 'Aspiracional', cls: 'bg-blue-50 text-blue-700' },
-  functional:   { label: 'Funcional',    cls: 'bg-green-50 text-green-700' },
-  bold:         { label: 'Bold',         cls: 'bg-orange-50 text-orange-700' },
+// ── Strategic approaches ─────────────────────────────────────────────────────
+
+const APPROACHES: {
+  key: TaglineApproach;
+  label: string;
+  desc: string;
+  example: string;
+  emoji: string;
+}[] = [
+  {
+    key: 'impact',
+    label: 'Impacto',
+    desc: 'Frases de alto impacto que golpean de inmediato',
+    example: '"Solo hazlo." "Think different."',
+    emoji: '⚡',
+  },
+  {
+    key: 'trust',
+    label: 'Confianza',
+    desc: 'Transmiten solidez, seguridad y respaldo',
+    example: '"En buenas manos." "El banco que necesitas."',
+    emoji: '🛡️',
+  },
+  {
+    key: 'innovation',
+    label: 'Innovación',
+    desc: 'Posicionan tu marca como líder del futuro',
+    example: '"Inventamos el mañana." "El futuro es ahora."',
+    emoji: '🚀',
+  },
+  {
+    key: 'community',
+    label: 'Comunidad',
+    desc: 'Construyen un sentido de pertenencia',
+    example: '"Somos más juntos." "Tu tribu te espera."',
+    emoji: '🤝',
+  },
+  {
+    key: 'results',
+    label: 'Resultados',
+    desc: 'Prometen un beneficio claro y medible',
+    example: '"3x más ventas." "Cero tiempo perdido."',
+    emoji: '📈',
+  },
+  {
+    key: 'purpose',
+    label: 'Propósito',
+    desc: 'Conectan con un "por qué" mayor',
+    example: '"Para un mundo mejor." "Por las personas."',
+    emoji: '🌱',
+  },
+];
+
+const APPROACH_STYLE: Record<TaglineApproach, { cls: string }> = {
+  impact:     { cls: 'bg-orange-50 text-orange-700' },
+  trust:      { cls: 'bg-blue-50 text-blue-700' },
+  innovation: { cls: 'bg-indigo-50 text-indigo-700' },
+  community:  { cls: 'bg-green-50 text-green-700' },
+  results:    { cls: 'bg-teal-50 text-teal-700' },
+  purpose:    { cls: 'bg-purple-50 text-purple-700' },
 };
 
 // ── Component ─────────────────────────────────────────────────────────────────
@@ -26,24 +83,39 @@ const TONE_STYLES: Record<string, { label: string; cls: string }> = {
 export function TaglineStep({ brandId }: { brandId: string }) {
   const router = useRouter();
   const { setStepData, markCompleted, steps } = useWizardStore();
-  const [taglines, setTaglines] = useState<TaglineOption[]>([]);
-  const [selected, setSelected] = useState<number | null>(null);
-  const [editingIdx, setEditingIdx] = useState<number | null>(null);
-  const [editText, setEditText] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
-  const [isFallback, setIsFallback] = useState(false);
-  const [cooldown, setCooldown] = useState(0);
-  const inputRef = useRef<HTMLInputElement>(null);
+
+  const [taglines,     setTaglines]     = useState<TaglineOption[]>([]);
+  const [selected,     setSelected]     = useState<number | null>(null);
+  const [editingIdx,   setEditingIdx]   = useState<number | null>(null);
+  const [editText,     setEditText]     = useState('');
+  const [loading,      setLoading]      = useState(false);
+  const [saving,       setSaving]       = useState(false);
+  const [error,        setError]        = useState('');
+  const [saveError,    setSaveError]    = useState('');
+  const [isFallback,   setIsFallback]   = useState(false);
+  const [cooldown,     setCooldown]     = useState(0);
+  const [approach,     setApproach]     = useState<TaglineApproach | null>(null);
+  const [showApproach, setShowApproach] = useState(false);
+
+  const inputRef   = useRef<HTMLInputElement>(null);
   const hasFetched = useRef(false);
 
   // Pull brand data from Zustand for the API call
-  const brief = steps.brief?.data as { name?: string; industry?: string; personality?: string[] } | null;
-  const style  = steps.style?.data  as { stylePreset?: string } | null;
-  const voice  = steps.voice?.data  as { voiceProfile?: string } | null;
+  const brief = steps.brief?.data as {
+    name?: string;
+    industry?: string;
+    personality?: string[];
+    personalityChain?: string[];
+    propuestaDeValor?: string;
+  } | undefined;
+  const style = steps.style?.data as { stylePreset?: string } | undefined;
+  const voice = steps.voice?.data as unknown as { voiceProfile?: string; axes?: Record<string, number> } | undefined;
 
-  async function generateTaglines() {
+  const brandName  = brief?.name     ?? 'Mi Marca';
+  const industry   = brief?.industry ?? '';
+  const personality = brief?.personalityChain ?? brief?.personality ?? [];
+
+  async function generateTaglines(targetApproach?: TaglineApproach) {
     setLoading(true);
     setError('');
     try {
@@ -51,11 +123,13 @@ export function TaglineStep({ brandId }: { brandId: string }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          brandName:    brief?.name        ?? 'Mi Marca',
-          industry:     brief?.industry    ?? '',
-          personality:  brief?.personality ?? [],
-          style:        style?.stylePreset ?? 'minimal',
+          brandName,
+          industry,
+          personality,
+          style:        style?.stylePreset  ?? 'minimal',
           voiceProfile: voice?.voiceProfile ?? 'direct',
+          approach:     targetApproach ?? approach ?? undefined,
+          propuestaDeValor: brief?.propuestaDeValor,
         }),
       });
       const data = await res.json();
@@ -77,10 +151,12 @@ export function TaglineStep({ brandId }: { brandId: string }) {
     loadStepData(brandId, 'tagline').then((saved) => {
       if (saved?.selectedTagline) {
         setTaglines([{
-          tagline:   saved.selectedTagline,
+          tagline:   saved.selectedTagline as string,
           rationale: 'Tagline guardado anteriormente.',
           tone:      'functional',
+          approach:  saved.approach as TaglineApproach | undefined,
         }]);
+        if (saved.approach) setApproach(saved.approach as TaglineApproach);
         setSelected(0);
       } else {
         generateTaglines();
@@ -96,7 +172,6 @@ export function TaglineStep({ brandId }: { brandId: string }) {
     return () => clearTimeout(t);
   }, [cooldown]);
 
-  // Focus edit input when editing starts
   useEffect(() => {
     if (editingIdx !== null) inputRef.current?.focus();
   }, [editingIdx]);
@@ -115,10 +190,16 @@ export function TaglineStep({ brandId }: { brandId: string }) {
     setEditingIdx(null);
   }
 
-  function handleRegenerate() {
+  function handleRegenerate(targetApproach?: TaglineApproach) {
     if (cooldown > 0 || loading) return;
     setCooldown(15);
-    generateTaglines();
+    generateTaglines(targetApproach);
+  }
+
+  function handleApproachSelect(a: TaglineApproach) {
+    setApproach(a);
+    setShowApproach(false);
+    handleRegenerate(a);
   }
 
   async function handleContinue(): Promise<boolean> {
@@ -128,22 +209,30 @@ export function TaglineStep({ brandId }: { brandId: string }) {
     }
     setError('');
     setSaving(true);
-    const chosenTagline = taglines[selected]!.tagline;
+    const chosen = taglines[selected]!;
     try {
       await saveStepData(brandId, 'tagline', {
-        selectedTagline: chosenTagline,
-        selectedIndex: selected,
+        selectedTagline: chosen.tagline,
+        selectedIndex:   selected,
+        approach:        chosen.approach ?? approach ?? undefined,
       });
       await advanceBrandStep(brandId, 'guidelines');
-      setStepData('tagline', { selectedTagline: chosenTagline, selectedIndex: selected });
+      setStepData('tagline', {
+        selectedTagline: chosen.tagline,
+        selectedIndex:   selected,
+        approach:        chosen.approach ?? approach ?? undefined,
+      });
       markCompleted('tagline');
       router.push(`/brand/${brandId}/wizard/guidelines`);
       return true;
     } catch {
       setSaving(false);
+      setSaveError('No se pudo guardar. Comprueba tu conexión e inténtalo de nuevo.');
       return false;
     }
   }
+
+  const selectedApproachConfig = approach ? APPROACHES.find((a) => a.key === approach) : null;
 
   return (
     <StepShell
@@ -151,25 +240,96 @@ export function TaglineStep({ brandId }: { brandId: string }) {
       step="tagline"
       stepNumber={7}
       title="Tagline de marca"
-      description="Tu tagline captura la esencia de tu marca en una frase. Elige el que más resuene."
+      description={`Elige el tagline que mejor captura la esencia de ${brandName}.`}
       saving={saving}
+      errorMsg={saveError}
       onContinue={handleContinue}
     >
-      {/* ── Loading ─────────────────────────────────────────────────────── */}
-      {loading && (
-        <div className="flex flex-col items-center gap-4 py-10">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-fbc-coral border-t-transparent" />
-          <p className="text-sm text-fbc-gray">Generando taglines con IA…</p>
+
+      {/* ── Active approach badge ─────────────────────────────────────── */}
+      {approach && selectedApproachConfig && (
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-fbc-gray">Enfoque actual:</span>
+          <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${APPROACH_STYLE[approach].cls}`}>
+            {selectedApproachConfig.emoji} {selectedApproachConfig.label}
+          </span>
+          <button
+            type="button"
+            onClick={() => { setApproach(null); handleRegenerate(undefined); }}
+            className="text-[10px] text-fbc-gray underline hover:text-fbc-violet"
+          >
+            Quitar
+          </button>
         </div>
       )}
 
-      {/* ── Tagline cards ────────────────────────────────────────────────── */}
+      {/* ── Approach selector toggle ──────────────────────────────────── */}
+      {!showApproach && (
+        <button
+          type="button"
+          onClick={() => setShowApproach(true)}
+          className="text-xs font-medium text-fbc-violet hover:underline"
+        >
+          ▸ Seleccionar enfoque estratégico
+        </button>
+      )}
+
+      {/* ── Approach selector ────────────────────────────────────────── */}
+      {showApproach && (
+        <div className="rounded-xl border border-gray-100 bg-white p-4">
+          <div className="mb-3 flex items-center justify-between">
+            <p className="text-sm font-medium text-fbc-dark">¿Qué quieres comunicar más?</p>
+            <button
+              type="button"
+              onClick={() => setShowApproach(false)}
+              className="text-xs text-fbc-gray hover:text-fbc-dark"
+            >
+              ✕
+            </button>
+          </div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {APPROACHES.map((a) => (
+              <button
+                key={a.key}
+                type="button"
+                onClick={() => handleApproachSelect(a.key)}
+                className={`flex flex-col items-start rounded-xl border p-3 text-left transition hover:border-fbc-violet ${
+                  approach === a.key
+                    ? 'border-fbc-violet bg-fbc-violet/5'
+                    : 'border-gray-100'
+                }`}
+              >
+                <span className="mb-1 text-lg">{a.emoji}</span>
+                <p className="text-xs font-bold text-fbc-dark">{a.label}</p>
+                <p className="text-[10px] text-fbc-gray">{a.desc}</p>
+                <p className="mt-1 text-[9px] italic text-fbc-gray/70">{a.example}</p>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ── Loading ──────────────────────────────────────────────────── */}
+      {loading && (
+        <div className="flex flex-col items-center gap-4 py-10">
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-fbc-violet border-t-transparent" />
+          <p className="text-sm text-fbc-gray">
+            Generando taglines{approach ? ` con enfoque "${selectedApproachConfig?.label}"` : ''}…
+          </p>
+        </div>
+      )}
+
+      {/* ── Tagline cards ────────────────────────────────────────────── */}
       {!loading && taglines.length > 0 && (
         <div className="grid gap-3">
           {taglines.map((t, idx) => {
-            const isSelected  = selected === idx;
-            const isEditing   = editingIdx === idx;
-            const toneStyle   = TONE_STYLES[t.tone] ?? { label: t.tone, cls: 'bg-gray-100 text-gray-600' };
+            const isSelected = selected === idx;
+            const isEditing  = editingIdx === idx;
+            const tApproach  = t.approach ?? approach;
+            const approachCfg = tApproach
+              ? APPROACHES.find((a) => a.key === tApproach)
+              : null;
+            const approachStyle = tApproach ? APPROACH_STYLE[tApproach] : null;
 
             return (
               <div
@@ -177,25 +337,44 @@ export function TaglineStep({ brandId }: { brandId: string }) {
                 onClick={() => !isEditing && setSelected(idx)}
                 className={`relative cursor-pointer rounded-xl border-2 p-5 transition ${
                   isSelected
-                    ? 'border-fbc-coral bg-fbc-coral/5 shadow-md'
+                    ? 'border-fbc-violet bg-fbc-violet/5 shadow-md'
                     : 'border-gray-100 bg-white hover:border-gray-200 hover:shadow-sm'
                 }`}
               >
-                {/* Tone badge + radio */}
+                {/* Approach badge + radio */}
                 <div className="mb-3 flex items-center justify-between gap-3">
-                  <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${toneStyle.cls}`}>
-                    {toneStyle.label}
-                  </span>
-                  <div
-                    className={`flex h-5 w-5 items-center justify-center rounded-full border-2 transition ${
-                      isSelected ? 'border-fbc-coral bg-fbc-coral text-white' : 'border-gray-300'
-                    }`}
-                  >
-                    {isSelected && (
-                      <svg className="h-3 w-3" viewBox="0 0 12 12" fill="none">
-                        <path d="M2 6l3 3 5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
+                  <div className="flex items-center gap-2">
+                    {approachCfg && approachStyle && (
+                      <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${approachStyle.cls}`}>
+                        {approachCfg.emoji} {approachCfg.label}
+                      </span>
                     )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {/* Per-card regenerate */}
+                    <button
+                      type="button"
+                      title="Regenerar solo este"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (cooldown <= 0) { setCooldown(15); generateTaglines(tApproach ?? undefined); }
+                      }}
+                      className="text-[10px] text-fbc-gray hover:text-fbc-violet"
+                      disabled={cooldown > 0 || loading}
+                    >
+                      ↺
+                    </button>
+                    <div
+                      className={`flex h-5 w-5 items-center justify-center rounded-full border-2 transition ${
+                        isSelected ? 'border-fbc-violet bg-fbc-violet text-white' : 'border-gray-300'
+                      }`}
+                    >
+                      {isSelected && (
+                        <svg className="h-3 w-3" viewBox="0 0 12 12" fill="none">
+                          <path d="M2 6l3 3 5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      )}
+                    </div>
                   </div>
                 </div>
 
@@ -211,12 +390,12 @@ export function TaglineStep({ brandId }: { brandId: string }) {
                         if (e.key === 'Escape') setEditingIdx(null);
                       }}
                       maxLength={60}
-                      className="flex-1 rounded-lg border border-fbc-coral px-3 py-1.5 text-lg font-bold text-fbc-dark outline-none focus:ring-2 focus:ring-fbc-coral/20"
+                      className="flex-1 rounded-lg border border-fbc-violet px-3 py-1.5 text-lg font-bold text-fbc-dark outline-none focus:ring-2 focus:ring-fbc-violet/20"
                     />
                     <button
                       type="button"
                       onClick={confirmEdit}
-                      className="rounded-lg bg-fbc-coral px-3 py-1.5 text-sm font-medium text-white"
+                      className="rounded-lg bg-fbc-violet px-3 py-1.5 text-sm font-medium text-white"
                     >
                       OK
                     </button>
@@ -228,12 +407,23 @@ export function TaglineStep({ brandId }: { brandId: string }) {
                 {/* Rationale */}
                 <p className="mt-2 text-xs text-fbc-gray">{t.rationale}</p>
 
+                {/* Live preview */}
+                {isSelected && (
+                  <div className="mt-3 rounded-lg bg-white border border-gray-100 px-3 py-2">
+                    <p className="text-[10px] uppercase tracking-wider text-fbc-gray mb-1">
+                      Vista previa — header
+                    </p>
+                    <p className="text-base font-bold text-fbc-dark">{brandName}</p>
+                    <p className="text-xs text-fbc-gray italic">{t.tagline}</p>
+                  </div>
+                )}
+
                 {/* Edit button */}
                 {!isEditing && (
                   <button
                     type="button"
                     onClick={(e) => { e.stopPropagation(); startEdit(idx); }}
-                    className="mt-2.5 text-[11px] text-fbc-gray underline underline-offset-2 hover:text-fbc-coral"
+                    className="mt-2.5 text-[11px] text-fbc-gray underline underline-offset-2 hover:text-fbc-violet"
                   >
                     ✏️ Editar
                   </button>
@@ -244,19 +434,19 @@ export function TaglineStep({ brandId }: { brandId: string }) {
         </div>
       )}
 
-      {/* ── Error ───────────────────────────────────────────────────────── */}
+      {/* ── Error ────────────────────────────────────────────────────── */}
       {error && <p className="text-xs text-red-500">{error}</p>}
 
-      {/* ── Controls bar ────────────────────────────────────────────────── */}
+      {/* ── Controls bar ─────────────────────────────────────────────── */}
       {!loading && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
-            onClick={handleRegenerate}
+            onClick={() => handleRegenerate()}
             disabled={cooldown > 0 || loading}
-            className="flex items-center gap-1.5 text-sm text-fbc-gray transition hover:text-fbc-coral disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex items-center gap-1.5 text-sm text-fbc-gray transition hover:text-fbc-violet disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <span>↺ Regenerar</span>
+            <span>↺ Regenerar todos</span>
             {cooldown > 0 && <span className="text-xs">({cooldown}s)</span>}
           </button>
 
@@ -269,7 +459,7 @@ export function TaglineStep({ brandId }: { brandId: string }) {
       )}
 
       <p className="text-[11px] text-fbc-gray">
-        * Usa ✏️ Editar para personalizar cualquier tagline antes de continuar.
+        * Usa ✏️ Editar para personalizar cualquier tagline, o selecciona un enfoque estratégico para dirigir la generación.
       </p>
     </StepShell>
   );

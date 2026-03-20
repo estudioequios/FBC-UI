@@ -1,3 +1,5 @@
+import type { VoiceAxes, ColorProportions, LogoVariant, GuidelineClassification } from '@fbc/types';
+
 export interface ColorToken {
   hex: string;    // '#FF3C5F'
   rgb: string;    // 'rgb(255, 60, 95)'
@@ -9,7 +11,7 @@ export interface ColorToken {
 }
 
 export interface BrandSchema {
-  version: '1.0';
+  version: '1.0' | '1.1';
 
   meta: {
     brandId: string;      // UUID
@@ -22,8 +24,12 @@ export interface BrandSchema {
     companyName: string;
     tagline: string;
     industry: string;
-    personality: string[];  // 3 adjetivos elegidos por el usuario
+    personality: string[];  // 3-5 adjetivos elegidos por el usuario
     stylePreset: 'minimal' | 'bold' | 'playful' | 'corporate' | 'tech';
+    // v1.1 additions
+    propuestaDeValor?: string;
+    publicoObjetivo?: string;
+    personalityChain?: string[];  // 5 respuestas del micro-wizard
   };
 
   colors: {
@@ -37,6 +43,9 @@ export interface BrandSchema {
     };
     background: ColorToken;
     text: ColorToken;
+    // v1.1 additions
+    proportions?: ColorProportions;
+    harmony?: 'analogous' | 'complementary' | 'triadic' | 'split-complementary' | 'default';
   };
 
   typography: {
@@ -51,6 +60,11 @@ export interface BrandSchema {
       caption: number;         // valores en px
     };
     googleFontsUrl: string;    // URL directa a Google Fonts
+    // v1.1 additions
+    uiFont?: string;
+    buttonStyle?: 'rounded' | 'square' | 'pill';
+    spacingBehavior?: 'compact' | 'balanced' | 'spacious';
+    sophisticationLevel?: number;
   };
 
   logo: {
@@ -60,6 +74,10 @@ export interface BrandSchema {
     black: string;     // SVG negro
     initials: string;  // ej: 'FC' para Fast-Brand Creator
     shape: 'circle' | 'square' | 'hex' | null;  // si type=generated
+    // v1.1 additions
+    variants?: Partial<Record<LogoVariant, string>>;
+    coherenceScore?: number;
+    narrativeMeaning?: string;
   };
 
   voice: {
@@ -69,6 +87,13 @@ export interface BrandSchema {
       context: string;
       example: string;
     }[];
+    // v1.1 additions
+    axes?: VoiceAxes;
+    statusBars?: {
+      energia: number;
+      emocionalidad: number;
+      racionalidad: number;
+    };
   };
 
   guidelines: {
@@ -77,5 +102,13 @@ export interface BrandSchema {
     logoSpacingMin: string;      // ej: '16px'
     logoSizeMin: string;         // ej: '24px'
     forbiddenColors: string[];   // HEX de colores prohibidos
+    // v1.1 additions
+    classifications?: Record<string, GuidelineClassification>;
+    contextApplications?: {
+      web: string[];
+      redes: string[];
+      presentacion: string[];
+      email: string[];
+    };
   };
 }

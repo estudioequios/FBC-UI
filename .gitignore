@@ -34,3 +34,9 @@ drizzle/
 
 # Sentry
 .sentryclirc
+
+# Windows reserved filename (accidental artifact)
+nul
+
+# Claude local config
+.claude/

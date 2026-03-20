@@ -15,10 +15,12 @@ module.exports = {
           accent: 'var(--brand-accent)',
         },
         fbc: {
-          coral: '#FF3C5F',
-          dark: '#0D0D1A',
-          gray: '#888899',
-          light: '#F5F5FA',
+          violet:        '#5B5BD6',
+          'violet-light':'#EEF2FF',
+          'violet-mid':  '#A5B4FC',
+          dark:          '#111827',
+          gray:          '#6B7280',
+          light:         '#F9FAFB',
         },
       },
       fontFamily: {

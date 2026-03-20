@@ -21,8 +21,12 @@ const authPluginFn: FastifyPluginAsync = async (fastify) => {
   fastify.decorateRequest('user', null);
 
   fastify.addHook('onRequest', async (request: FastifyRequest, reply) => {
-    // Skip auth for public routes
-    if (request.url.startsWith('/auth/') || request.url === '/health') {
+    // Skip auth for public routes and pe-export with HMAC token (Phase 2 deep-link)
+    if (
+      request.url.startsWith('/auth/') ||
+      request.url === '/health' ||
+      (request.url.includes('/pe-export') && request.url.includes('export_token='))
+    ) {
       return;
     }
 

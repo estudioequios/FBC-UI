@@ -121,12 +121,12 @@ export default function PricingPage() {
     <main className="bg-fbc-light">
       {/* ── Hero ──────────────────────────────────────────────────────── */}
       <section className="px-4 pb-16 pt-24 text-center">
-        <span className="inline-flex items-center gap-2 rounded-full border border-fbc-coral/30 bg-fbc-coral/5 px-4 py-1.5 text-sm font-medium text-fbc-coral">
+        <span className="inline-flex items-center gap-2 rounded-full border border-fbc-violet/30 bg-fbc-violet/5 px-4 py-1.5 text-sm font-medium text-fbc-violet">
           Planes simples y transparentes
         </span>
         <h1 className="mx-auto mt-6 max-w-2xl text-4xl font-bold leading-tight text-fbc-dark sm:text-5xl">
           Tu Brand Book profesional.{' '}
-          <span className="text-fbc-coral">Sin sorpresas.</span>
+          <span className="text-fbc-violet">Sin sorpresas.</span>
         </h1>
         <p className="mx-auto mt-4 max-w-xl text-lg text-fbc-gray">
           Empieza gratis y actualiza cuando tu marca lo necesite.
@@ -141,7 +141,7 @@ export default function PricingPage() {
               key={plan.key}
               className={`relative flex flex-col overflow-hidden rounded-3xl border transition ${
                 plan.highlight
-                  ? 'border-fbc-coral shadow-xl shadow-fbc-coral/10'
+                  ? 'border-fbc-violet shadow-xl shadow-fbc-violet/10'
                   : 'border-gray-200 bg-white'
               }`}
             >
@@ -150,7 +150,7 @@ export default function PricingPage() {
                 <div
                   className={`absolute right-4 top-4 rounded-full px-3 py-1 text-[11px] font-bold ${
                     plan.highlight
-                      ? 'bg-fbc-coral text-white'
+                      ? 'bg-fbc-violet text-white'
                       : 'bg-amber-100 text-amber-700'
                   }`}
                 >
@@ -161,7 +161,7 @@ export default function PricingPage() {
               {/* Header */}
               <div
                 className={`px-7 pb-6 pt-7 ${
-                  plan.highlight ? 'bg-fbc-coral text-white' : 'bg-white'
+                  plan.highlight ? 'bg-fbc-violet text-white' : 'bg-white'
                 }`}
               >
                 <p className={`text-sm font-semibold ${plan.highlight ? 'opacity-80' : 'text-fbc-gray'}`}>
@@ -186,13 +186,13 @@ export default function PricingPage() {
               </div>
 
               {/* CTA */}
-              <div className={`px-7 py-5 ${plan.highlight ? 'bg-fbc-coral' : 'bg-white'}`}>
+              <div className={`px-7 py-5 ${plan.highlight ? 'bg-fbc-violet' : 'bg-white'}`}>
                 <Link
                   href={plan.ctaHref}
                   className={`block w-full rounded-xl py-3 text-center text-sm font-bold transition ${
                     plan.highlight
-                      ? 'bg-white text-fbc-coral hover:bg-gray-50'
-                      : 'bg-fbc-coral text-white hover:opacity-90'
+                      ? 'bg-white text-fbc-violet hover:bg-gray-50'
+                      : 'bg-fbc-violet text-white hover:opacity-90'
                   }`}
                 >
                   {plan.cta}
@@ -206,7 +206,7 @@ export default function PricingPage() {
                     <li key={feat.text} className="flex items-start gap-2.5 text-sm">
                       <span
                         className={`mt-0.5 shrink-0 font-bold ${
-                          feat.included ? 'text-fbc-coral' : 'text-gray-300'
+                          feat.included ? 'text-fbc-violet' : 'text-gray-300'
                         }`}
                       >
                         {feat.included ? '✓' : '✕'}
@@ -244,14 +244,14 @@ export default function PricingPage() {
       <section className="bg-fbc-dark px-4 py-20 text-center">
         <h2 className="text-3xl font-bold text-white">
           Tu marca, lista en{' '}
-          <span className="text-fbc-coral">30 minutos</span>
+          <span className="text-fbc-violet">30 minutos</span>
         </h2>
         <p className="mx-auto mt-4 max-w-lg text-fbc-gray">
           Únete a los founders que ya tienen una identidad de marca profesional sin necesitar diseñadores ni agencias.
         </p>
         <Link
           href="/register"
-          className="mt-8 inline-block rounded-full bg-fbc-coral px-8 py-4 font-bold text-white transition hover:opacity-90"
+          className="mt-8 inline-block rounded-full bg-fbc-violet px-8 py-4 font-bold text-white transition hover:opacity-90"
         >
           Crear mi marca gratis — 0 tarjeta →
         </Link>
