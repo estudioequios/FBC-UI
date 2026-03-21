@@ -7,20 +7,23 @@ interface Props {
 }
 
 // Derive status bar values from axes
+// FBC-601 fix: formalCercano 0=Formal, 100=Cercano
+//   Formal  → alta racionalidad, baja emocionalidad
+//   Cercano → alta emocionalidad, baja racionalidad
 function deriveStatusBars(axes: VoiceAxes) {
   // Energía: driven by conservadorAudaz (audaz = high energy) + racionalEmocional (emocional = energy)
   const energia = Math.round(
-    (axes.conservadorAudaz * 0.6 + axes.racionalEmocional * 0.4)
+    axes.conservadorAudaz * 0.6 + axes.racionalEmocional * 0.4,
   );
 
-  // Emocionalidad: driven by racionalEmocional + formalCercano (cercano = emocional)
+  // Emocionalidad: cercano (high formalCercano) → emocional; formal (low) → racional
   const emocionalidad = Math.round(
-    (axes.racionalEmocional * 0.5 + (100 - axes.formalCercano) * 0.5)
+    axes.racionalEmocional * 0.5 + axes.formalCercano * 0.5,
   );
 
-  // Racionalidad: inverse of emocionalidad, driven by tecnicoSimple + formalCercano
+  // Racionalidad: formal (low formalCercano) → racional; técnico (low tecnicoSimple) → racional
   const racionalidad = Math.round(
-    (axes.formalCercano * 0.4 + (100 - axes.tecnicoSimple) * 0.6)
+    (100 - axes.formalCercano) * 0.4 + (100 - axes.tecnicoSimple) * 0.6,
   );
 
   return { energia, emocionalidad, racionalidad };

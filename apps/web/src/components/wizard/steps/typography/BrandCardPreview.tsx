@@ -24,6 +24,13 @@ const SPACING_PAD: Record<Props['spacingBehavior'], string> = {
   spacious:  'p-8',
 };
 
+// FBC-505: line-height maps to spacingBehavior
+const LINE_HEIGHT: Record<Props['spacingBehavior'], React.CSSProperties> = {
+  compact:   { lineHeight: '1.3' },
+  balanced:  { lineHeight: '1.6' },
+  spacious:  { lineHeight: '2.0' },
+};
+
 export function BrandCardPreview({
   brandName,
   tagline,
@@ -33,8 +40,9 @@ export function BrandCardPreview({
   buttonStyle,
   spacingBehavior,
 }: Props) {
-  const btnRadius = BUTTON_RADIUS[buttonStyle];
-  const cardPad   = SPACING_PAD[spacingBehavior];
+  const btnRadius  = BUTTON_RADIUS[buttonStyle];
+  const cardPad    = SPACING_PAD[spacingBehavior];
+  const lineHeight = LINE_HEIGHT[spacingBehavior];
 
   return (
     <div className="overflow-hidden rounded-2xl border border-gray-200 shadow-md">
@@ -70,14 +78,14 @@ export function BrandCardPreview({
 
         {/* Hero copy */}
         <h3
-          className="mb-2 text-2xl font-bold leading-tight text-gray-900"
-          style={headingStyle}
+          className="mb-2 text-2xl font-bold text-gray-900"
+          style={{ ...headingStyle, ...lineHeight }}
         >
           {tagline ?? 'Tu propuesta de valor en acción'}
         </h3>
         <p
-          className="mb-4 text-sm leading-relaxed text-gray-500"
-          style={bodyStyle}
+          className="mb-4 text-sm text-gray-500"
+          style={{ ...bodyStyle, ...lineHeight }}
         >
           La tipografía habla antes de que el usuario lea una sola palabra. Esta combinación refleja la personalidad de tu marca en cada pantalla.
         </p>

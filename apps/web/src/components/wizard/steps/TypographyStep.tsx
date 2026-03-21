@@ -221,12 +221,12 @@ const FONT_COMBOS = [
 type ComboKey = (typeof FONT_COMBOS)[number]['key'];
 
 const UI_FONTS = [
-  { key: 'same',        label: 'Misma que body',      desc: 'Coherente con el sistema' },
-  { key: 'inter',       label: 'Inter',               desc: 'Ultra legible en UI' },
-  { key: 'geist',       label: 'Geist',               desc: 'Vercel · minimalista' },
-  { key: 'system',      label: 'System UI',           desc: 'Nativa del SO' },
+  { key: 'same',        label: 'Igual que el texto',  desc: 'Coherente con tu marca' },
+  { key: 'inter',       label: 'Inter',               desc: 'Muy legible en pantalla' },
+  { key: 'geist',       label: 'Geist',               desc: 'Limpia y minimalista' },
+  { key: 'system',      label: 'Fuente del sistema',  desc: 'La del dispositivo del usuario' },
   { key: 'dm-sans',     label: 'DM Sans',             desc: 'Neutral y moderna' },
-  { key: 'manrope',     label: 'Manrope',             desc: 'Humanista · legible' },
+  { key: 'manrope',     label: 'Manrope',             desc: 'Amigable y legible' },
 ] as const;
 
 type UiFont = (typeof UI_FONTS)[number]['key'];
@@ -278,13 +278,14 @@ export function TypographyStep({ brandId }: { brandId: string }) {
   const [fontsLoaded,        setFontsLoaded]        = useState(false);
 
   // Read context from previous steps
-  const briefData  = steps.brief?.data  as { name?: string; industry?: string; personalityChain?: string[]; personality?: string[] } | undefined;
+  const briefData  = steps.brief?.data  as { name?: string; industry?: string; personalityChain?: string[]; personality?: string[]; propuestaDeValor?: string } | undefined;
   const colorsData = steps.colors?.data as { primaryHex?: string } | undefined;
 
-  const brandName      = briefData?.name        ?? 'Tu Marca';
-  const industry       = briefData?.industry    ?? '';
-  const personality    = briefData?.personalityChain ?? briefData?.personality ?? [];
-  const primaryColor   = colorsData?.primaryHex ?? '#5B5BD6';
+  const brandName         = briefData?.name             ?? 'Tu Marca';
+  const industry          = briefData?.industry         ?? '';
+  const personality       = briefData?.personalityChain ?? briefData?.personality ?? [];
+  const primaryColor      = colorsData?.primaryHex      ?? '#5B5BD6';
+  const propuestaDeValor  = briefData?.propuestaDeValor;
 
   // Load Google Fonts once
   useEffect(() => {
@@ -343,10 +344,10 @@ export function TypographyStep({ brandId }: { brandId: string }) {
         sophisticationLevel: sophistication,
       };
       await saveStepData(brandId, 'typography', data);
-      await advanceBrandStep(brandId, 'logo');
+      await advanceBrandStep(brandId, 'voice');
       setStepData('typography', data);
       markCompleted('typography');
-      router.push(`/brand/${brandId}/wizard/logo`);
+      router.push(`/brand/${brandId}/wizard/voice`);
       return true;
     } catch {
       setSaving(false);
@@ -365,7 +366,7 @@ export function TypographyStep({ brandId }: { brandId: string }) {
       <StepShell
         brandId={brandId}
         step="typography"
-        stepNumber={4}
+        stepNumber={5}
         title="Tipografía"
         description={
           hasContext
@@ -376,6 +377,9 @@ export function TypographyStep({ brandId }: { brandId: string }) {
         errorMsg={saveError}
         onContinue={handleContinue}
       >
+
+        {/* ── Sophistication slider — at the top (FBC-502) ──────────────── */}
+        <SophisticationSlider value={sophistication} onChange={setSophistication} />
 
         {/* ── Personality context badges ─────────────────────────────────── */}
         {personality.length > 0 && (
@@ -401,7 +405,17 @@ export function TypographyStep({ brandId }: { brandId: string }) {
               <button
                 key={combo.key}
                 type="button"
-                onClick={() => { setSelected(combo.key); setError(''); }}
+                onClick={() => {
+                  setSelected(combo.key);
+                  setError('');
+                  // FBC-504: update store on selection for live preview
+                  setStepData('typography', {
+                    combination:  combo.key,
+                    headingFont:  combo.heading,
+                    bodyFont:     combo.body,
+                    sophisticationLevel: sophistication,
+                  });
+                }}
                 className={`w-full rounded-xl border-2 p-5 text-left transition ${
                   isSelected
                     ? 'border-fbc-violet bg-fbc-violet/5 shadow-md'
@@ -432,7 +446,7 @@ export function TypographyStep({ brandId }: { brandId: string }) {
                         {combo.sampleHeading}
                       </p>
                       <p className="mt-1.5 text-sm leading-relaxed text-fbc-gray" style={combo.bodyStyle}>
-                        {combo.sampleBody}
+                        {propuestaDeValor ? propuestaDeValor.slice(0, 120) : combo.sampleBody}
                       </p>
                     </div>
 
@@ -470,13 +484,10 @@ export function TypographyStep({ brandId }: { brandId: string }) {
           })}
         </div>
 
-        {/* ── Sophistication slider ─────────────────────────────────────── */}
-        <SophisticationSlider value={sophistication} onChange={setSophistication} />
-
-        {/* ── UI Font selector ──────────────────────────────────────────── */}
+        {/* ── Tipografías para tu web ────────────────────────────────────── */}
         <div className="rounded-xl border border-gray-100 bg-white p-4">
-          <p className="mb-3 text-sm font-medium text-fbc-dark">Fuente de UI</p>
-          <p className="mb-3 text-xs text-fbc-gray">Para formularios, botones, labels y elementos de interfaz.</p>
+          <p className="mb-1 text-sm font-medium text-fbc-dark">Tipografías para tu web</p>
+          <p className="mb-3 text-xs text-fbc-gray">Letra que se usará en botones, formularios y textos pequeños de tu sitio.</p>
           <div className="grid grid-cols-3 gap-2">
             {UI_FONTS.map((f) => (
               <button
@@ -522,9 +533,10 @@ export function TypographyStep({ brandId }: { brandId: string }) {
             </div>
           </div>
 
-          {/* Spacing behavior */}
+          {/* Spacing behavior — controls line-height (FBC-505) */}
           <div className="rounded-xl border border-gray-100 bg-white p-4">
-            <p className="mb-3 text-sm font-medium text-fbc-dark">Espaciado</p>
+            <p className="mb-1 text-sm font-medium text-fbc-dark">Interlineado del texto</p>
+            <p className="mb-3 text-xs text-fbc-gray">Espacio entre líneas de texto.</p>
             <div className="flex gap-2">
               {(['compact', 'balanced', 'spacious'] as const).map((s) => (
                 <button
@@ -537,7 +549,7 @@ export function TypographyStep({ brandId }: { brandId: string }) {
                       : 'border-gray-200 text-fbc-gray hover:border-gray-300'
                   }`}
                 >
-                  {s === 'compact' ? 'Compacto' : s === 'balanced' ? 'Balanceado' : 'Amplio'}
+                  {s === 'compact' ? 'Ajustado' : s === 'balanced' ? 'Normal' : 'Aireado'}
                 </button>
               ))}
             </div>

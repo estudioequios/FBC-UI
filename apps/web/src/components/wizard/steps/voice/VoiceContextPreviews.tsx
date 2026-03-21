@@ -4,9 +4,10 @@ import { useState } from 'react';
 import type { VoiceAxes } from '@fbc/types';
 
 interface Props {
-  axes:      VoiceAxes;
-  brandName: string;
-  industry?: string;
+  axes:          VoiceAxes;
+  brandName:     string;
+  industry?:     string;
+  primaryColor?: string;
 }
 
 type Channel = 'landing' | 'instagram' | 'email' | 'card';
@@ -19,7 +20,7 @@ const CHANNELS: { key: Channel; label: string; emoji: string }[] = [
 ];
 
 // Generate voice-aware copy snippets based on axes
-function generateCopy(axes: VoiceAxes, brandName: string, channel: Channel): {
+function generateCopy(axes: VoiceAxes, brandName: string, channel: Channel, industry?: string): {
   headline: string;
   body:     string;
   cta:      string;
@@ -29,11 +30,13 @@ function generateCopy(axes: VoiceAxes, brandName: string, channel: Channel): {
   const isAudaz     = axes.conservadorAudaz  > 55;
   const isSimple    = axes.tecnicoSimple      > 55;
 
+  const industryCtx = industry ? ` en ${industry}` : '';
+
   if (channel === 'landing') {
     return {
       headline: isEmocional
-        ? `${isAudaz ? 'Reinventa' : 'Transforma'} lo que es posible para ${isCercano ? 'tu negocio' : 'su organización'}`
-        : `${isSimple ? 'La solución más simple' : 'La plataforma más eficiente'} para ${isCercano ? 'tu equipo' : 'equipos de alto rendimiento'}`,
+        ? `${isAudaz ? 'Reinventa' : 'Transforma'} lo que es posible${industryCtx ? ` para ${isCercano ? 'tu' : 'su'} ${industry}` : ` para ${isCercano ? 'tu negocio' : 'su organización'}`}`
+        : `${isSimple ? 'La solución más simple' : 'La plataforma más eficiente'} para ${isCercano ? 'tu equipo' : 'equipos de alto rendimiento'}${industryCtx}`,
       body: isEmocional
         ? `${brandName} ${isCercano ? 'está aquí para' : 'existe para'} que ${isCercano ? 'puedas' : 'pueda'} hacer lo que mejor ${isCercano ? 'sabes hacer' : 'sabe hacer'}.`
         : `${isSimple ? 'Sin configuración compleja.' : 'Arquitectura optimizada.'} ${isAudaz ? 'Resultados desde el día uno.' : 'Implementación gradual y segura.'}`,
@@ -76,9 +79,9 @@ function generateCopy(axes: VoiceAxes, brandName: string, channel: Channel): {
   };
 }
 
-export function VoiceContextPreviews({ axes, brandName, industry: _industry }: Props) {
+export function VoiceContextPreviews({ axes, brandName, industry, primaryColor = '#5B5BD6' }: Props) {
   const [active, setActive] = useState<Channel>('landing');
-  const copy = generateCopy(axes, brandName, active);
+  const copy = generateCopy(axes, brandName, active, industry);
 
   return (
     <div className="rounded-xl border border-gray-100 bg-white overflow-hidden">
@@ -126,7 +129,10 @@ export function VoiceContextPreviews({ axes, brandName, industry: _industry }: P
             <p className="text-sm font-bold text-fbc-dark">{copy.headline}</p>
             <p className="text-xs leading-relaxed text-fbc-gray">{copy.body}</p>
             {copy.cta && (
-              <span className="inline-block rounded-lg bg-fbc-violet px-3 py-1.5 text-xs font-semibold text-white">
+              <span
+                className="inline-block rounded-lg px-3 py-1.5 text-xs font-semibold text-white"
+                style={{ backgroundColor: primaryColor }}
+              >
                 {copy.cta}
               </span>
             )}

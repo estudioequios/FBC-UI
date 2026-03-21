@@ -223,7 +223,7 @@ export function GuidelinesStep({ brandId }: { brandId: string }) {
     <StepShell
       brandId={brandId}
       step="guidelines"
-      stepNumber={8}
+      stepNumber={9}
       title="Brand Guidelines"
       description={`Reglas de uso para ${brandName} generadas automáticamente.`}
       saving={saving}

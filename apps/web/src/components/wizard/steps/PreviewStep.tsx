@@ -33,14 +33,15 @@ function buildSvgPreview(initials: string, shape: string, fillColor: string): st
 }
 
 const STEP_LABELS: Record<string, string> = {
-  brief:      'Brief de marca',
-  style:      'Estilo visual',
-  colors:     'Paleta de colores',
-  typography: 'Tipografía',
-  logo:       'Logo',
-  voice:      'Tono de voz',
-  tagline:    'Tagline',
-  guidelines: 'Brand Guidelines',
+  logo:               'Logo',
+  brief:              'Brief de marca',
+  style:              'Estilo visual',
+  colors:             'Paleta de colores',
+  typography:         'Tipografía',
+  voice:              'Tono de voz',
+  tagline:            'Tagline',
+  'graphic-resources':'Recursos gráficos',
+  guidelines:         'Brand Guidelines',
 };
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -52,12 +53,12 @@ export function PreviewStep({ brandId }: { brandId: string }) {
   const [saveError, setSaveError] = useState('');
 
   // Extract all data
-  const brief      = steps.brief?.data      as { name?: string; industry?: string; personality?: string[]; personalityChain?: string[]; propuestaDeValor?: string } | undefined;
+  const brief      = steps.brief?.data      as { name?: string; industry?: string; personality?: string[]; personalityChain?: string[]; propuestaDeValor?: string; publicoObjetivo?: string } | undefined;
   const style      = steps.style?.data      as { stylePreset?: string } | undefined;
   const colors     = steps.colors?.data     as { primaryHex?: string } | undefined;
   const typography = steps.typography?.data as { headingFont?: string; bodyFont?: string } | undefined;
-  const logo       = steps.logo?.data       as { shape?: string; logoUrl?: string } | undefined;
-  const voice      = steps.voice?.data      as { voiceProfile?: string } | undefined;
+  const logo       = steps.logo?.data       as { shape?: string; logoUrl?: string; isLightLogo?: boolean } | undefined;
+  const voice      = steps.voice?.data      as { voiceProfile?: string; axes?: Record<string, number> } | undefined;
   const tagline    = steps.tagline?.data    as { selectedTagline?: string } | undefined;
 
   const brandName   = brief?.name            ?? 'Tu Marca';
@@ -104,12 +105,12 @@ export function PreviewStep({ brandId }: { brandId: string }) {
             className="flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold text-white"
             style={{ backgroundColor: primaryHex }}
           >
-            9
+            10
           </span>
-          <p className="text-xs font-medium uppercase tracking-wider text-fbc-gray">Paso 9 de 10</p>
+          <p className="text-xs font-medium uppercase tracking-wider text-fbc-gray">Paso 10 de 11</p>
         </div>
         <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-gray-100">
-          <div className="h-full rounded-full" style={{ width: '90%', backgroundColor: primaryHex }} />
+          <div className="h-full rounded-full" style={{ width: '90.9%', backgroundColor: primaryHex }} />
         </div>
       </div>
 
@@ -204,7 +205,12 @@ export function PreviewStep({ brandId }: { brandId: string }) {
           <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
             <div className="flex items-center justify-between px-4 py-2.5 shadow-sm">
               <div className="flex items-center gap-2">
-                <img src={logoDataUrl} alt="" className="h-7 w-7 rounded object-contain" />
+                <img
+                  src={logoDataUrl}
+                  alt=""
+                  className="h-7 w-7 rounded object-contain"
+                  style={logo?.isLightLogo ? { backgroundColor: '#1a1a2e' } : undefined}
+                />
                 <span className="text-sm font-bold text-gray-900" style={{ fontFamily: `'${headingFont}', sans-serif` }}>
                   {brandName}
                 </span>
@@ -239,6 +245,10 @@ export function PreviewStep({ brandId }: { brandId: string }) {
         personality={personality}
         headingFont={headingFont}
         industry={brief?.industry}
+        brandName={brandName}
+        tagline={taglineText}
+        propuestaDeValor={brief?.propuestaDeValor}
+        voiceAxes={voice?.axes}
       />
 
       {/* ── Strategic summary ─────────────────────────────────────────── */}
@@ -250,6 +260,9 @@ export function PreviewStep({ brandId }: { brandId: string }) {
         stylePreset={style?.stylePreset}
         tagline={taglineText}
         propuestaDeValor={brief?.propuestaDeValor}
+        publicoObjetivo={brief?.publicoObjetivo}
+        headingFont={headingFont}
+        primaryHex={primaryHex}
       />
 
       {/* ── Completed steps ───────────────────────────────────────────── */}

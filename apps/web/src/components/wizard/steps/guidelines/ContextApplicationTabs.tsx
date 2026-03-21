@@ -66,7 +66,7 @@ export function ContextApplicationTabs({ primaryColor, headingFont, bodyFont, br
   return (
     <div className="rounded-xl border border-gray-100 bg-white overflow-hidden">
       <div className="border-b border-gray-100 px-4 py-3">
-        <p className="text-sm font-semibold text-fbc-dark">Aplicación por contexto</p>
+        <p className="text-sm font-semibold text-fbc-dark">Guidelines según contextos</p>
       </div>
 
       {/* Tabs */}

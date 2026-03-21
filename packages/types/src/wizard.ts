@@ -7,13 +7,14 @@ import type {
 } from './brand';
 
 export const WIZARD_STEPS = [
+  'logo',
   'brief',
   'style',
   'colors',
   'typography',
-  'logo',
   'voice',
   'tagline',
+  'graphic-resources',
   'guidelines',
   'preview',
   'export',
@@ -22,7 +23,7 @@ export const WIZARD_STEPS = [
 export type WizardStep = (typeof WIZARD_STEPS)[number];
 
 /** Steps that count toward progress (excluding preview and export) */
-export const PROGRESS_STEPS = WIZARD_STEPS.slice(0, 8);
+export const PROGRESS_STEPS = WIZARD_STEPS.slice(0, 9);
 
 // ---------------------------------------------------------------------------
 // Step data interfaces
@@ -66,6 +67,7 @@ export interface LogoStepData {
   shape?: 'circle' | 'square' | 'hex' | 'diamond' | 'triangle';
   fontWeight?: string;
   logoUrl?: string;
+  isLightLogo?: boolean;
   coherenceScore?: number;
   variants?: Partial<Record<LogoVariant, string>>;
   narrativeMeaning?: string;
@@ -100,18 +102,27 @@ export interface GuidelinesStepData {
   classification?: Record<string, GuidelineClassification>;
 }
 
+export type GraphicStyle = 'curves' | 'straight' | 'creative' | 'ai-suggested';
+
+export interface GraphicResourcesStepData {
+  graphicStyle: GraphicStyle;
+  customDescription?: string;   // optional user description for AI suggestion
+  aiSuggested?: boolean;        // true if style was AI-suggested
+}
+
 // ---------------------------------------------------------------------------
 // Step data map
 // ---------------------------------------------------------------------------
 
 export interface StepData {
+  logo: LogoStepData;
   brief: BriefStepData;
   style: StyleStepData;
   colors: ColorsStepData;
   typography: TypographyStepData;
-  logo: LogoStepData;
   voice: VoiceStepData;
   tagline: TaglineStepData;
+  'graphic-resources': GraphicResourcesStepData;
   guidelines: GuidelinesStepData;
   preview: Record<string, never>;
   export: Record<string, never>;

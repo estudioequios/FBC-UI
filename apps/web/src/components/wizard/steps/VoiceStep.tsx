@@ -12,6 +12,17 @@ import { VoiceStatusBars }      from './voice/VoiceStatusBars';
 import { VoiceContextPreviews } from './voice/VoiceContextPreviews';
 import { CoherenceAnalyzer }    from './voice/CoherenceAnalyzer';
 
+// ── Local voice profile heuristic (used as fallback when no API key) ─────────
+
+function deriveVoiceProfileLocal(axes: VoiceAxes): string {
+  if (axes.formalCercano > 65 && axes.racionalEmocional > 65) return 'friendly';
+  if (axes.formalCercano < 35 && axes.racionalEmocional < 35) return 'technical';
+  if (axes.conservadorAudaz > 65 && axes.racionalEmocional > 65) return 'inspirational';
+  if (axes.conservadorAudaz > 65) return 'bold';
+  if (axes.formalCercano < 35) return 'authoritative';
+  return 'direct';
+}
+
 // ── Default axes ──────────────────────────────────────────────────────────────
 
 const DEFAULT_AXES: VoiceAxes = {
@@ -65,16 +76,15 @@ export function VoiceStep({ brandId }: { brandId: string }) {
   const [saveError,    setSaveError]    = useState('');
 
   // Pull context from previous steps
-  const briefData = steps.brief?.data as {
-    name?: string;
-    industry?: string;
-    personalityChain?: string[];
-    personality?: string[];
-  } | undefined;
+  const briefData  = steps.brief?.data  as { name?: string; industry?: string; personalityChain?: string[]; personality?: string[] } | undefined;
+  const colorsData = steps.colors?.data as { primaryHex?: string } | undefined;
+  const styleData  = steps.style?.data  as { stylePreset?: string } | undefined;
 
-  const brandName  = briefData?.name     ?? 'Tu Marca';
-  const industry   = briefData?.industry ?? '';
+  const brandName   = briefData?.name      ?? 'Tu Marca';
+  const industry    = briefData?.industry  ?? '';
   const personality = briefData?.personalityChain ?? briefData?.personality ?? [];
+  const primaryColor = colorsData?.primaryHex ?? '#5B5BD6';
+  const stylePreset  = styleData?.stylePreset;
 
   // Restore saved state
   useEffect(() => {
@@ -94,7 +104,19 @@ export function VoiceStep({ brandId }: { brandId: string }) {
   async function handleContinue(): Promise<boolean> {
     setSaving(true);
     try {
-      const data = { axes };
+      // Derive voice profile via AI (falls back to heuristic if no API key or error)
+      let voiceProfile = deriveVoiceProfileLocal(axes);
+      try {
+        const res = await fetch('/api/ai/voice', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ brandName, industry, personality, stylePreset, axes }),
+        });
+        const aiData = await res.json();
+        if (aiData.voiceProfile && !aiData.fallback) voiceProfile = aiData.voiceProfile;
+      } catch { /* keep local fallback */ }
+
+      const data = { axes, voiceProfile };
       await saveStepData(brandId, 'voice', data);
       await advanceBrandStep(brandId, 'tagline');
       setStepData('voice', data);
@@ -141,7 +163,7 @@ export function VoiceStep({ brandId }: { brandId: string }) {
       <VoiceStatusBars axes={axes} />
 
       {/* ── Context previews ───────────────────────────────────────────── */}
-      <VoiceContextPreviews axes={axes} brandName={brandName} industry={industry} />
+      <VoiceContextPreviews axes={axes} brandName={brandName} industry={industry} primaryColor={primaryColor} />
 
       {/* ── Coherence analyzer ─────────────────────────────────────────── */}
       <CoherenceAnalyzer

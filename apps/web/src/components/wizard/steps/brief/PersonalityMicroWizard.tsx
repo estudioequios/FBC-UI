@@ -111,9 +111,14 @@ export function PersonalityMicroWizard({ value, onChange, error }: Props) {
 
   return (
     <div>
-      <label className="mb-1 block text-sm font-medium text-fbc-dark">
-        Personalidad de marca *
-      </label>
+      <div className="mb-1 flex items-center gap-1.5">
+        <label className="text-sm font-medium text-fbc-dark">Personalidad de marca *</label>
+        {value.length >= 5 && (
+          <span className="flex h-4 w-4 items-center justify-center rounded-full bg-green-100 text-[9px] text-green-600">
+            ✓
+          </span>
+        )}
+      </div>
       <p className="mb-3 text-xs text-fbc-gray">
         Responde 5 preguntas para definir la personalidad de tu marca.
       </p>

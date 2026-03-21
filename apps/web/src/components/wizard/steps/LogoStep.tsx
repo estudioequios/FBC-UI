@@ -82,15 +82,17 @@ export function LogoStep({ brandId }: { brandId: string }) {
   const [weight,          setWeight]          = useState<Weight>('700');
   const [uploadedDataUrl, setUploadedDataUrl] = useState<string | null>(null);
   const [coherenceScore,  setCoherenceScore]  = useState<number | null>(null);
+  const [isLightLogo,     setIsLightLogo]     = useState<boolean | null>(null);
   const [saving,          setSaving]          = useState(false);
   const [saveError,       setSaveError]       = useState('');
 
   // Pull data from previous steps
-  const briefData  = steps.brief?.data  as { name?: string; industry?: string } | undefined;
+  const briefData  = steps.brief?.data  as { name?: string; industry?: string; propuestaDeValor?: string } | undefined;
   const colorsData = steps.colors?.data as { primaryHex?: string } | undefined;
   const typoData   = steps.typography?.data as { headingFont?: string } | undefined;
 
-  const brandName   = briefData?.name       ?? 'Brand';
+  const brandName        = briefData?.name              ?? 'Brand';
+  const propuestaDeValor = briefData?.propuestaDeValor;
   const primaryHex  = colorsData?.primaryHex ?? '#5B5BD6';
   const initials    = useMemo(() => getInitials(brandName), [brandName]);
 
@@ -141,9 +143,10 @@ export function LogoStep({ brandId }: { brandId: string }) {
     setWeight(w);
   }
 
-  function handleUploaded(dataUrl: string, score: number) {
+  function handleUploaded(dataUrl: string, score: number, isLight: boolean) {
     setUploadedDataUrl(dataUrl);
     setCoherenceScore(score);
+    setIsLightLogo(isLight);
   }
 
   async function handleContinue(): Promise<boolean> {
@@ -161,6 +164,7 @@ export function LogoStep({ brandId }: { brandId: string }) {
         shape:          isOwn ? undefined : shape,
         fontWeight:     isOwn ? undefined : weight,
         logoUrl,
+        isLightLogo:    isOwn ? (isLightLogo ?? undefined) : undefined,
         coherenceScore: isOwn ? coherenceScore ?? undefined : undefined,
         variants:       isOwn ? undefined : {
           principal:     svgToDataUrl(svgColor),
@@ -170,10 +174,10 @@ export function LogoStep({ brandId }: { brandId: string }) {
           'social-media':svgToDataUrl(svgColor),
         },
       });
-      await advanceBrandStep(brandId, 'voice');
-      setStepData('logo', { type: isOwn ? 'uploaded' : 'generated', logoUrl });
+      await advanceBrandStep(brandId, 'brief');
+      setStepData('logo', { type: isOwn ? 'uploaded' : 'generated', logoUrl, isLightLogo: isLightLogo ?? undefined });
       markCompleted('logo');
-      router.push(`/brand/${brandId}/wizard/voice`);
+      router.push(`/brand/${brandId}/wizard/brief`);
       return true;
     } catch {
       setSaving(false);
@@ -188,7 +192,7 @@ export function LogoStep({ brandId }: { brandId: string }) {
     <StepShell
       brandId={brandId}
       step="logo"
-      stepNumber={5}
+      stepNumber={1}
       title="Identidad Visual Primaria"
       description="Define el símbolo que representará tu marca en cada punto de contacto."
       saving={saving}
@@ -251,6 +255,7 @@ export function LogoStep({ brandId }: { brandId: string }) {
           variants={variants}
           primaryColor={primaryHex}
           brandName={brandName}
+          logoIsLight={isLightLogo ?? undefined}
         />
       )}
 
@@ -261,6 +266,7 @@ export function LogoStep({ brandId }: { brandId: string }) {
           logoDataUrl={activeLogoDataUrl}
           brandName={brandName}
           primaryColor={primaryHex}
+          propuestaDeValor={propuestaDeValor}
         />
       )}
 

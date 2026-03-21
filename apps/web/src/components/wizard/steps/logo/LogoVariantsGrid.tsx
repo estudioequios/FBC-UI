@@ -22,19 +22,26 @@ interface Props {
   variants: Partial<Record<LogoVariant, string>>;   // key → SVG string or dataUrl
   primaryColor: string;
   brandName: string;
+  /** When true, the uploaded logo is predominantly light → use dark backgrounds. */
+  logoIsLight?: boolean;
 }
 
-export function LogoVariantsGrid({ variants, primaryColor, brandName }: Props) {
+export function LogoVariantsGrid({ variants, primaryColor, brandName, logoIsLight }: Props) {
   return (
     <div>
       <p className="mb-3 text-sm font-medium text-fbc-dark">6 variantes automáticas</p>
       <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
         {VARIANTS.map((v) => {
           const svg = variants[v.key];
+          // For principal/logomark variants with an uploaded logo, adapt bg to logo brightness
+          const adaptedBg =
+            logoIsLight !== undefined && (v.key === 'principal' || v.key === 'logomark')
+              ? logoIsLight ? 'bg-gray-900' : 'bg-white'
+              : v.bg;
           return (
             <div key={v.key} className="flex flex-col items-center">
               <div
-                className={`flex h-16 w-16 items-center justify-center overflow-hidden rounded-xl border border-gray-100 ${v.bg}`}
+                className={`flex h-16 w-16 items-center justify-center overflow-hidden rounded-xl border border-gray-100 ${adaptedBg}`}
               >
                 {svg ? (
                   v.key === 'wordmark' ? (

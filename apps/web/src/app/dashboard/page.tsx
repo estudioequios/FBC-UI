@@ -20,21 +20,22 @@ interface Brand {
 }
 
 const STEP_LABELS: Record<string, string> = {
-  brief: '1 · Brief',
-  style: '2 · Estilo',
-  colors: '3 · Colores',
-  typography: '4 · Tipografía',
-  logo: '5 · Logo',
-  voice: '6 · Voz',
-  tagline: '7 · Tagline',
-  guidelines: '8 · Guidelines',
-  preview: '9 · Preview',
-  export: '10 · Exportar',
+  logo:               '1 · Logo',
+  brief:              '2 · Brief',
+  style:              '3 · Estilo',
+  colors:             '4 · Colores',
+  typography:         '5 · Tipografía',
+  voice:              '6 · Voz',
+  tagline:            '7 · Tagline',
+  'graphic-resources':'8 · Recursos',
+  guidelines:         '9 · Guidelines',
+  preview:            '10 · Preview',
+  export:             '11 · Exportar',
 };
 
 const STEP_ORDER = [
-  'brief', 'style', 'colors', 'typography',
-  'logo', 'voice', 'tagline', 'guidelines', 'preview', 'export',
+  'logo', 'brief', 'style', 'colors', 'typography',
+  'voice', 'tagline', 'graphic-resources', 'guidelines', 'preview', 'export',
 ];
 
 function stepProgress(currentStep: string): number {
@@ -188,7 +189,7 @@ function DashboardPageInner() {
           <div className="mb-4 text-5xl">🚀</div>
           <h2 className="text-lg font-semibold text-fbc-dark">Crea tu primera marca</h2>
           <p className="mt-1 max-w-xs text-sm text-fbc-gray">
-            En 10 pasos guiados con IA tendrás tu Brand Book completo y descargable.
+            En 11 pasos guiados con IA tendrás tu Brand Book completo y descargable.
           </p>
           <button
             onClick={() => setShowModal(true)}
@@ -221,7 +222,7 @@ function DashboardPageInner() {
       {showModal && (
         <NewBrandModal
           onClose={() => setShowModal(false)}
-          onCreated={(id) => router.push(`/brand/${id}/wizard/brief`)}
+          onCreated={(id) => router.push(`/brand/${id}/wizard/logo`)}
         />
       )}
     </>
@@ -340,7 +341,7 @@ function NewBrandModal({
           name:         name.trim(),
           industry:     industry || null,
           status:       'draft',
-          current_step: 'brief',
+          current_step: 'logo',
         })
         .select('id')
         .single();

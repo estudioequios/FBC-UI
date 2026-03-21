@@ -3,11 +3,12 @@
 import { useState } from 'react';
 
 interface Props {
-  logoSvg: string;        // SVG HTML string
-  logoDataUrl: string;    // data:image/svg+xml... for <img>
+  logoSvg: string;              // SVG HTML string
+  logoDataUrl: string;          // data:image/svg+xml... for <img>
   brandName: string;
   primaryColor: string;
   tagline?: string;
+  propuestaDeValor?: string;
 }
 
 type Context = 'landing' | 'instagram' | 'card' | 'presentation';
@@ -19,7 +20,7 @@ const CONTEXTS: { key: Context; label: string; emoji: string }[] = [
   { key: 'presentation', label: 'Presentación',    emoji: '📊' },
 ];
 
-export function MomentoWow({ logoDataUrl, brandName, primaryColor, tagline }: Props) {
+export function MomentoWow({ logoDataUrl, brandName, primaryColor, tagline, propuestaDeValor }: Props) {
   const [active, setActive] = useState<Context>('landing');
 
   return (
@@ -56,6 +57,7 @@ export function MomentoWow({ logoDataUrl, brandName, primaryColor, tagline }: Pr
             brandName={brandName}
             primaryColor={primaryColor}
             tagline={tagline}
+            propuestaDeValor={propuestaDeValor}
           />
         )}
         {active === 'instagram' && (
@@ -63,6 +65,7 @@ export function MomentoWow({ logoDataUrl, brandName, primaryColor, tagline }: Pr
             logoDataUrl={logoDataUrl}
             brandName={brandName}
             primaryColor={primaryColor}
+            tagline={tagline}
           />
         )}
         {active === 'card' && (
@@ -88,7 +91,7 @@ export function MomentoWow({ logoDataUrl, brandName, primaryColor, tagline }: Pr
 // ── Inline mockup components ──────────────────────────────────────────────
 
 function LandingMockup({
-  logoDataUrl, brandName, primaryColor, tagline,
+  logoDataUrl, brandName, primaryColor, tagline, propuestaDeValor,
 }: Omit<Props, 'logoSvg'>) {
   return (
     <div className="overflow-hidden rounded-xl border border-gray-200 bg-gray-50">
@@ -113,17 +116,13 @@ function LandingMockup({
 
       {/* Hero */}
       <div className="flex flex-col items-center px-6 py-8 text-center">
-        <div
-          className="mb-3 rounded-full px-3 py-1 text-[10px] font-semibold text-white"
-          style={{ backgroundColor: primaryColor }}
-        >
-          Nuevo · Mira lo último
-        </div>
         <h2 className="mb-2 text-2xl font-bold text-gray-900">
           {tagline ?? `Bienvenido a ${brandName}`}
         </h2>
         <p className="mb-5 max-w-xs text-xs text-gray-500">
-          La plataforma que tu equipo necesita para crecer más rápido con menos esfuerzo.
+          {propuestaDeValor
+            ? propuestaDeValor.slice(0, 110)
+            : `Todo lo que ${brandName} necesita para crecer con identidad.`}
         </p>
         <div className="flex gap-2">
           <div
@@ -141,87 +140,111 @@ function LandingMockup({
   );
 }
 
+// FBC-103: no duplicate logo  FBC-105: show Instagram profile view, not post
 function InstagramMockup({
-  logoDataUrl, brandName, primaryColor,
-}: Omit<Props, 'logoSvg' | 'tagline'>) {
+  logoDataUrl, brandName, primaryColor, tagline,
+}: Omit<Props, 'logoSvg'>) {
+  const handle = brandName.toLowerCase().replace(/\s+/g, '');
   return (
     <div className="flex justify-center">
-      <div className="w-52 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-md">
-        {/* Post image */}
-        <div
-          className="relative flex h-52 items-center justify-center"
-          style={{
-            background: `linear-gradient(135deg, ${primaryColor}22 0%, ${primaryColor}44 100%)`,
-          }}
-        >
-          <img src={logoDataUrl} alt="logo" className="h-20 w-20 rounded-xl shadow-lg object-contain bg-white/10" />
+      <div className="w-60 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-md">
+        {/* Profile header */}
+        <div className="flex items-center gap-3 border-b border-gray-100 px-4 py-3">
+          {/* Avatar with gradient ring */}
           <div
-            className="absolute bottom-2 right-2 rounded-full p-1.5"
-            style={{ backgroundColor: primaryColor }}
+            className="rounded-full p-0.5"
+            style={{ background: `linear-gradient(135deg, ${primaryColor}, ${primaryColor}88)` }}
           >
-            <div className="h-4 w-4 rounded-full bg-white/40" />
+            <div className="overflow-hidden rounded-full border-2 border-white">
+              <img src={logoDataUrl} alt="logo" className="h-12 w-12 object-contain" style={{ backgroundColor: primaryColor + '11' }} />
+            </div>
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-xs font-bold text-gray-900 truncate">@{handle}</p>
+            <p className="text-[10px] text-gray-400 truncate">{brandName}</p>
           </div>
         </div>
 
-        {/* Post meta */}
-        <div className="px-3 py-2">
-          <div className="flex items-center gap-2">
-            <img src={logoDataUrl} alt="logo" className="h-6 w-6 rounded-full border border-gray-200 object-contain" />
-            <span className="text-xs font-bold text-gray-900">
-              {brandName.toLowerCase().replace(/\s+/g, '_')}
-            </span>
+        {/* Stats row */}
+        <div className="grid grid-cols-3 divide-x divide-gray-100 border-b border-gray-100 py-2 text-center">
+          {[{ n: '24', label: 'posts' }, { n: '1.2K', label: 'seguidores' }, { n: '318', label: 'siguiendo' }].map(({ n, label }) => (
+            <div key={label}>
+              <p className="text-xs font-bold text-gray-900">{n}</p>
+              <p className="text-[9px] text-gray-400">{label}</p>
+            </div>
+          ))}
+        </div>
+
+        {/* Bio */}
+        <div className="px-4 py-2.5">
+          {tagline && <p className="text-[10px] font-semibold text-gray-900">{tagline}</p>}
+          <p className="mt-0.5 text-[10px] text-gray-500 leading-relaxed">Identidad de marca · {brandName} oficial</p>
+          <p className="mt-0.5 text-[10px]" style={{ color: primaryColor }}>🔗 {handle}.com</p>
+        </div>
+
+        {/* CTA */}
+        <div className="px-4 pb-3">
+          <div
+            className="rounded-lg py-1.5 text-center text-[10px] font-semibold text-white"
+            style={{ backgroundColor: primaryColor }}
+          >
+            Seguir
           </div>
-          <p className="mt-1 text-[10px] text-gray-500">
-            <span className="font-bold text-gray-900">{brandName.toLowerCase().replace(/\s+/g, '_')} </span>
-            Nuestra nueva identidad visual ya está aquí. ✨
-          </p>
-          <p className="mt-1 text-[10px] text-gray-400">Ver los 24 comentarios</p>
+        </div>
+
+        {/* Highlights row */}
+        <div className="flex gap-3 overflow-x-auto px-4 pb-3">
+          {['Marca', 'Colores', 'Tipog.', 'Logo'].map((label) => (
+            <div key={label} className="flex shrink-0 flex-col items-center gap-1">
+              <div
+                className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-gray-200"
+                style={{ backgroundColor: primaryColor + '18' }}
+              >
+                <div className="h-5 w-5 rounded-full" style={{ backgroundColor: primaryColor + '66' }} />
+              </div>
+              <p className="text-[8px] text-gray-500">{label}</p>
+            </div>
+          ))}
         </div>
       </div>
     </div>
   );
 }
 
+// FBC-104: business card, not credit card
 function CardMockup({
   logoDataUrl, brandName, primaryColor,
-}: Omit<Props, 'logoSvg' | 'tagline'>) {
+}: Omit<Props, 'logoSvg' | 'tagline' | 'propuestaDeValor'>) {
+  const handle = brandName.toLowerCase().replace(/\s+/g, '');
   return (
     <div className="flex justify-center">
+      {/* Front */}
       <div
         className="relative w-72 overflow-hidden rounded-2xl shadow-xl"
         style={{
           background: `linear-gradient(135deg, ${primaryColor} 0%, ${primaryColor}cc 100%)`,
-          aspectRatio: '1.586 / 1',
+          aspectRatio: '1.75 / 1',
         }}
       >
-        {/* Decorative circles */}
-        <div
-          className="absolute -right-10 -top-10 h-32 w-32 rounded-full opacity-20"
-          style={{ backgroundColor: 'white' }}
-        />
-        <div
-          className="absolute -bottom-8 -left-8 h-24 w-24 rounded-full opacity-10"
-          style={{ backgroundColor: 'white' }}
-        />
+        {/* Decorative ring */}
+        <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-white/10" />
+        <div className="absolute -bottom-8 -left-8 h-24 w-24 rounded-full bg-white/5" />
 
         <div className="relative flex h-full flex-col justify-between p-5">
-          {/* Top */}
-          <div className="flex items-center gap-3">
-            <img src={logoDataUrl} alt="logo" className="h-10 w-10 rounded-lg bg-white/20 p-1 object-contain" />
-            <div>
-              <p className="text-sm font-bold text-white">{brandName}</p>
-              <p className="text-[10px] text-white/70">Brand Identity</p>
-            </div>
+          {/* Logo + brand */}
+          <div className="flex items-center gap-2">
+            <img src={logoDataUrl} alt="logo" className="h-8 w-8 rounded-md bg-white/20 p-0.5 object-contain" />
+            <p className="text-sm font-bold tracking-wide text-white">{brandName}</p>
           </div>
 
-          {/* Bottom */}
-          <div>
-            <p className="font-mono text-base tracking-widest text-white">
-              •••• •••• •••• 4242
-            </p>
-            <div className="mt-1 flex justify-between">
-              <p className="text-[10px] text-white/70">NOMBRE APELLIDO</p>
-              <p className="text-[10px] text-white/70">12/27</p>
+          {/* Contact info */}
+          <div className="space-y-0.5">
+            <p className="text-sm font-semibold text-white">Nombre Apellido</p>
+            <p className="text-[10px] text-white/70">Director / CEO</p>
+            <div className="mt-1.5 space-y-0.5 text-[10px] text-white/60">
+              <p>hola@{handle}.com</p>
+              <p>+34 600 000 000</p>
+              <p>www.{handle}.com</p>
             </div>
           </div>
         </div>

@@ -5,8 +5,35 @@ import { useState, useRef, useCallback } from 'react';
 interface Props {
   brandName: string;
   primaryColor: string;
-  onLogoSet: (dataUrl: string, coherenceScore: number) => void;
+  onLogoSet: (dataUrl: string, coherenceScore: number, isLight: boolean) => void;
   onSwitchPath: () => void;
+}
+
+/** Returns true if the logo has a predominantly light appearance (needs dark background). */
+function detectLogoIsLight(dataUrl: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width  = 50;
+      canvas.height = 50;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) { resolve(false); return; }
+      ctx.drawImage(img, 0, 0, 50, 50);
+      const data = ctx.getImageData(0, 0, 50, 50).data;
+      let totalLum = 0;
+      let count    = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        const a = data[i + 3]!;
+        if (a < 30) continue; // ignore transparent pixels
+        totalLum += 0.299 * data[i]! + 0.587 * data[i + 1]! + 0.114 * data[i + 2]!;
+        count++;
+      }
+      resolve(count === 0 ? false : totalLum / count > 128);
+    };
+    img.onerror = () => resolve(false);
+    img.src = dataUrl;
+  });
 }
 
 function computeCoherenceScore(
@@ -45,13 +72,15 @@ export function LogoUploader({ brandName, primaryColor, onLogoSet, onSwitchPath 
       const dataUrl = reader.result as string;
       setPreview(dataUrl);
 
-      // Simulate async coherence check
-      setTimeout(() => {
-        const s = computeCoherenceScore(primaryColor, dataUrl);
+      // Detect brightness + coherence in parallel
+      Promise.all([
+        detectLogoIsLight(dataUrl),
+        Promise.resolve(computeCoherenceScore(primaryColor, dataUrl)),
+      ]).then(([isLight, s]) => {
         setScore(s);
         setLoading(false);
-        onLogoSet(dataUrl, s);
-      }, 600);
+        onLogoSet(dataUrl, s, isLight);
+      });
     };
     reader.readAsDataURL(file);
   }

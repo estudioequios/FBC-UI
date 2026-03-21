@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useWizardStore } from '@/store/wizard';
 import { StepShell } from '@/components/wizard/StepShell';
@@ -18,27 +18,52 @@ export function BriefStep({ brandId }: { brandId: string }) {
   const [name, setName]                         = useState('');
   const [industry, setIndustry]                 = useState('');
   const [industrySearch, setIndustrySearch]      = useState('');
+  const [dropdownOpen, setDropdownOpen]          = useState(false);
+  const [isCustomIndustry, setIsCustomIndustry]  = useState(false);
+  const [customIndustryText, setCustomIndustryText] = useState('');
   const [propuestaDeValor, setPropuestaDeValor] = useState('');
   const [publicoObjetivo, setPublicoObjetivo]   = useState('');
   const [personalityChain, setPersonalityChain] = useState<string[]>([]);
   const [errors, setErrors]                     = useState<Record<string, string>>({});
   const [showAudienceTooltip, setShowAudienceTooltip] = useState(false);
   const [saveError,           setSaveError]           = useState('');
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     loadStepData(brandId, 'brief').then((data) => {
       if (!data) return;
       const d = data as Record<string, unknown>;
       if (d.name)              setName(String(d.name));
-      if (d.industry)          setIndustry(String(d.industry));
+      if (d.industry) {
+        const val = String(d.industry);
+        // Check if it's a known industry or custom
+        const allIndustries = INDUSTRY_CATEGORIES.flatMap((c) => c.industries);
+        if (allIndustries.includes(val as never)) {
+          setIndustry(val);
+        } else {
+          setIsCustomIndustry(true);
+          setCustomIndustryText(val);
+          setIndustry(val);
+        }
+      }
       if (d.propuestaDeValor)  setPropuestaDeValor(String(d.propuestaDeValor));
       if (d.publicoObjetivo)   setPublicoObjetivo(String(d.publicoObjetivo));
       if (Array.isArray(d.personalityChain)) setPersonalityChain(d.personalityChain as string[]);
-      // backward compat: load old mission/audience fields
       if (!d.propuestaDeValor && d.mission) setPropuestaDeValor(String(d.mission));
       if (!d.publicoObjetivo && d.audience) setPublicoObjetivo(String(d.audience));
     });
   }, [brandId]);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setDropdownOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   // Derive personality adjectives from the chain
   const personality = personalityChain.map((key) =>
@@ -55,10 +80,27 @@ export function BriefStep({ brandId }: { brandId: string }) {
     }))
     .filter((cat) => cat.industries.length > 0);
 
+  // Effective industry value (custom text overrides dropdown selection)
+  const effectiveIndustry = isCustomIndustry ? customIndustryText.trim() : industry;
+
+  function handleIndustrySelect(value: string) {
+    if (value === '__custom__') {
+      setIsCustomIndustry(true);
+      setIndustry('');
+      setDropdownOpen(false);
+      setIndustrySearch('');
+    } else {
+      setIsCustomIndustry(false);
+      setIndustry(value);
+      setDropdownOpen(false);
+      setIndustrySearch('');
+    }
+  }
+
   async function handleContinue(): Promise<boolean> {
     const errs: Record<string, string> = {};
     if (!name.trim())                errs.name = 'El nombre es obligatorio';
-    if (!industry)                   errs.industry = 'Selecciona una industria';
+    if (!effectiveIndustry)          errs.industry = 'Selecciona o escribe una industria';
     if (!propuestaDeValor.trim())    errs.propuestaDeValor = 'La propuesta de valor es obligatoria';
     if (!publicoObjetivo.trim())     errs.publicoObjetivo = 'El publico objetivo es obligatorio';
     if (personalityChain.length < 5) errs.personality = 'Completa las 5 preguntas de personalidad';
@@ -69,7 +111,7 @@ export function BriefStep({ brandId }: { brandId: string }) {
     try {
       const data = {
         name: name.trim(),
-        industry,
+        industry: effectiveIndustry,
         propuestaDeValor: propuestaDeValor.trim(),
         publicoObjetivo: publicoObjetivo.trim(),
         personalityChain,
@@ -92,7 +134,7 @@ export function BriefStep({ brandId }: { brandId: string }) {
     <StepShell
       brandId={brandId}
       step="brief"
-      stepNumber={1}
+      stepNumber={2}
       title="Brief de marca"
       description="Cuentanos sobre tu empresa. Esta informacion es la base de toda tu identidad."
       saving={saving}
@@ -100,7 +142,7 @@ export function BriefStep({ brandId }: { brandId: string }) {
       onContinue={handleContinue}
     >
       {/* Brand name */}
-      <Field label="Nombre de la marca *" error={errors.name}>
+      <FieldLabel label="Nombre de la marca *" done={!!name.trim()} error={errors.name}>
         <input
           type="text"
           value={name}
@@ -108,44 +150,103 @@ export function BriefStep({ brandId }: { brandId: string }) {
           placeholder="ej. Acme Corp, Nexo, Bloom…"
           className={iCls(!!errors.name)}
         />
-      </Field>
+      </FieldLabel>
 
-      {/* Industry — grouped select with search */}
+      {/* Industry — custom dropdown with search + custom option */}
       <div>
-        <label className="mb-1.5 block text-sm font-medium text-fbc-dark">
-          Industria *
-        </label>
-        <input
-          type="text"
-          placeholder="Buscar industria…"
-          value={industrySearch}
-          onChange={(e) => setIndustrySearch(e.target.value)}
-          className="mb-2 w-full rounded-lg border border-gray-200 px-4 py-2 text-sm outline-none transition focus:border-fbc-violet focus:ring-2 focus:ring-fbc-violet/20 placeholder:text-gray-300"
-        />
-        <select
-          value={industry}
-          onChange={(e) => setIndustry(e.target.value)}
-          size={5}
-          className={`w-full rounded-lg border px-2 py-1 text-sm outline-none transition focus:ring-2 ${
-            errors.industry
-              ? 'border-red-300 focus:border-red-400 focus:ring-red-100'
-              : 'border-gray-200 focus:border-fbc-violet focus:ring-fbc-violet/20'
-          }`}
-        >
-          <option value="">— Selecciona una industria —</option>
-          {filteredCategories.map((cat) => (
-            <optgroup key={cat.label} label={cat.label}>
-              {cat.industries.map((ind) => (
-                <option key={ind} value={ind}>
-                  {ind}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
-        {industry && (
-          <p className="mt-1 text-xs text-fbc-violet">{industry}</p>
+        <div className="mb-1.5 flex items-center gap-1.5">
+          <label className="text-sm font-medium text-fbc-dark">Industria *</label>
+          {effectiveIndustry && (
+            <span className="flex h-4 w-4 items-center justify-center rounded-full bg-green-100 text-[9px] text-green-600">
+              ✓
+            </span>
+          )}
+        </div>
+
+        <div ref={dropdownRef} className="relative">
+          {/* Trigger button */}
+          <button
+            type="button"
+            onClick={() => setDropdownOpen((o) => !o)}
+            className={`flex w-full items-center justify-between rounded-lg border px-4 py-2.5 text-sm transition focus:outline-none focus:ring-2 ${
+              errors.industry
+                ? 'border-red-300 focus:border-red-400 focus:ring-red-100'
+                : 'border-gray-200 focus:border-fbc-violet focus:ring-fbc-violet/20'
+            } ${effectiveIndustry ? 'text-fbc-dark' : 'text-gray-400'}`}
+          >
+            <span>{effectiveIndustry || '— Selecciona una industria —'}</span>
+            <span className="ml-2 text-gray-400">{dropdownOpen ? '▲' : '▼'}</span>
+          </button>
+
+          {/* Dropdown panel */}
+          {dropdownOpen && (
+            <div className="absolute z-50 mt-1 w-full rounded-xl border border-gray-200 bg-white shadow-xl">
+              {/* Search input */}
+              <div className="border-b border-gray-100 p-2">
+                <input
+                  type="text"
+                  autoFocus
+                  placeholder="Buscar industria…"
+                  value={industrySearch}
+                  onChange={(e) => setIndustrySearch(e.target.value)}
+                  className="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-sm outline-none transition focus:border-fbc-violet focus:ring-2 focus:ring-fbc-violet/20 placeholder:text-gray-300"
+                />
+              </div>
+
+              {/* Options list */}
+              <ul className="max-h-52 overflow-y-auto py-1">
+                {filteredCategories.map((cat) => (
+                  <li key={cat.label}>
+                    <div className="px-3 pt-2 pb-0.5 text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                      {cat.label}
+                    </div>
+                    {cat.industries.map((ind) => (
+                      <button
+                        key={ind}
+                        type="button"
+                        onClick={() => handleIndustrySelect(ind)}
+                        className={`w-full px-4 py-1.5 text-left text-sm transition hover:bg-fbc-violet/5 hover:text-fbc-violet ${
+                          industry === ind && !isCustomIndustry
+                            ? 'bg-fbc-violet/8 font-semibold text-fbc-violet'
+                            : 'text-fbc-dark'
+                        }`}
+                      >
+                        {ind}
+                      </button>
+                    ))}
+                  </li>
+                ))}
+
+                {/* Custom option */}
+                <li className="border-t border-gray-100 mt-1">
+                  <button
+                    type="button"
+                    onClick={() => handleIndustrySelect('__custom__')}
+                    className={`w-full px-4 py-2 text-left text-sm transition hover:bg-fbc-violet/5 hover:text-fbc-violet ${
+                      isCustomIndustry ? 'bg-fbc-violet/8 font-semibold text-fbc-violet' : 'text-fbc-gray'
+                    }`}
+                  >
+                    ✏️ Otra industria...
+                  </button>
+                </li>
+              </ul>
+            </div>
+          )}
+        </div>
+
+        {/* Custom industry text input */}
+        {isCustomIndustry && (
+          <input
+            type="text"
+            value={customIndustryText}
+            onChange={(e) => setCustomIndustryText(e.target.value)}
+            placeholder="Escribe tu industria (ej. Moda sostenible, Agro-tech…)"
+            maxLength={100}
+            autoFocus
+            className={`mt-2 ${iCls(!!errors.industry)}`}
+          />
         )}
+
         {errors.industry && <p className="mt-1 text-xs text-red-500">{errors.industry}</p>}
       </div>
 
@@ -154,12 +255,18 @@ export function BriefStep({ brandId }: { brandId: string }) {
         value={propuestaDeValor}
         onChange={setPropuestaDeValor}
         error={errors.propuestaDeValor}
+        done={!!propuestaDeValor.trim()}
       />
 
       {/* Publico Objetivo */}
       <div>
-        <label className="mb-1.5 flex items-center gap-2 text-sm font-medium text-fbc-dark">
-          Publico objetivo *
+        <div className="mb-1.5 flex items-center gap-1.5">
+          <label className="text-sm font-medium text-fbc-dark">Publico objetivo *</label>
+          {publicoObjetivo.trim() && (
+            <span className="flex h-4 w-4 items-center justify-center rounded-full bg-green-100 text-[9px] text-green-600">
+              ✓
+            </span>
+          )}
           <span
             className="relative cursor-help"
             onMouseEnter={() => setShowAudienceTooltip(true)}
@@ -177,7 +284,7 @@ export function BriefStep({ brandId }: { brandId: string }) {
               </div>
             )}
           </span>
-        </label>
+        </div>
         <textarea
           value={publicoObjetivo}
           onChange={(e) => setPublicoObjetivo(e.target.value)}
@@ -218,22 +325,27 @@ const iCls = (err: boolean) =>
       : 'border-gray-200 focus:border-fbc-violet focus:ring-fbc-violet/20'
   }`;
 
-function Field({
+function FieldLabel({
   label,
-  hint,
+  done,
   error,
   children,
 }: {
   label: string;
-  hint?: string;
+  done?: boolean;
   error?: string;
   children: React.ReactNode;
 }) {
   return (
     <div>
-      <label className="mb-1.5 block text-sm font-medium text-fbc-dark">
-        {label} {hint && <span className="font-normal text-fbc-gray">{hint}</span>}
-      </label>
+      <div className="mb-1.5 flex items-center gap-1.5">
+        <label className="text-sm font-medium text-fbc-dark">{label}</label>
+        {done && (
+          <span className="flex h-4 w-4 items-center justify-center rounded-full bg-green-100 text-[9px] text-green-600">
+            ✓
+          </span>
+        )}
+      </div>
       {children}
       {error && <p className="mt-1 text-xs text-red-500">{error}</p>}
     </div>

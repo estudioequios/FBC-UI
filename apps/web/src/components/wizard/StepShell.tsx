@@ -52,12 +52,12 @@ export function StepShell({
         <span className="flex h-5 w-5 items-center justify-center rounded-full bg-fbc-violet text-[10px] font-bold text-white">
           {stepNumber}
         </span>
-        <span>Paso {stepNumber} de 10</span>
+        <span>Paso {stepNumber} de 11</span>
         <span className="mx-2 text-gray-200">·</span>
         <div className="h-1 flex-1 rounded-full bg-gray-100">
           <div
             className="h-1 rounded-full bg-fbc-violet transition-all duration-500"
-            style={{ width: `${(stepNumber / 10) * 100}%` }}
+            style={{ width: `${(stepNumber / 11) * 100}%` }}
           />
         </div>
       </div>

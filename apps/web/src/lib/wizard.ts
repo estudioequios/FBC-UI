@@ -49,8 +49,8 @@ export async function advanceBrandStep(
 
 /** Step order for navigation */
 export const STEP_ORDER: WizardStep[] = [
-  'brief', 'style', 'colors', 'typography',
-  'logo', 'voice', 'tagline', 'guidelines', 'preview', 'export',
+  'logo', 'brief', 'style', 'colors', 'typography',
+  'voice', 'tagline', 'graphic-resources', 'guidelines', 'preview', 'export',
 ];
 
 export function nextStep(current: WizardStep): WizardStep | null {

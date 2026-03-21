@@ -6,16 +6,17 @@ import { useWizardStore } from '@/store/wizard';
 import { useShallow } from 'zustand/react/shallow';
 
 const STEPS = [
-  { key: 'brief',      label: 'Brief de marca',    num: 1,  time: '~3 min' },
-  { key: 'style',      label: 'Estilo visual',      num: 2,  time: '~2 min' },
-  { key: 'colors',     label: 'Paleta de colores',  num: 3,  time: '~2 min' },
-  { key: 'typography', label: 'Tipografía',          num: 4,  time: '~2 min' },
-  { key: 'logo',       label: 'Logomark',            num: 5,  time: '~5 min' },
-  { key: 'voice',      label: 'Voz de marca',        num: 6,  time: '~5 min' },
-  { key: 'tagline',    label: 'Taglines',             num: 7,  time: '~4 min' },
-  { key: 'guidelines', label: 'Guidelines',           num: 8,  time: '~2 min' },
-  { key: 'preview',    label: 'Vista previa',         num: 9,  time: '~2 min' },
-  { key: 'export',     label: 'Exportar',             num: 10, time: '~1 min' },
+  { key: 'logo',              label: 'Identidad visual',      num: 1,  time: '~5 min' },
+  { key: 'brief',             label: 'Brief de marca',        num: 2,  time: '~3 min' },
+  { key: 'style',             label: 'Estilo visual',         num: 3,  time: '~2 min' },
+  { key: 'colors',            label: 'Paleta de colores',     num: 4,  time: '~2 min' },
+  { key: 'typography',        label: 'Tipografía',            num: 5,  time: '~2 min' },
+  { key: 'voice',             label: 'Voz de marca',          num: 6,  time: '~5 min' },
+  { key: 'tagline',           label: 'Tagline',               num: 7,  time: '~4 min' },
+  { key: 'graphic-resources', label: 'Recursos gráficos',     num: 8,  time: '~2 min' },
+  { key: 'guidelines',        label: 'Guidelines',            num: 9,  time: '~2 min' },
+  { key: 'preview',           label: 'Vista previa',          num: 10, time: '~2 min' },
+  { key: 'export',            label: 'Exportar',              num: 11, time: '~1 min' },
 ] as const;
 
 interface Props {

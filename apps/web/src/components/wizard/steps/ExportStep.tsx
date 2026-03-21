@@ -68,7 +68,7 @@ const FORMATS: ExportFormat[] = [
     key:   'pdf',
     label: 'PDF Brand Book',
     icon:  '📄',
-    desc:  'Documento PDF con watermark «Fast-Brand Creator».',
+    desc:  'Abre la vista de impresión — selecciona "Guardar como PDF" en tu navegador.',
     pro:   false,
   },
   {
@@ -495,10 +495,10 @@ ${valueProp   ? `<p class="label">Propuesta de valor</p><p>${valueProp}</p>` : '
             className="flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold text-white"
             style={{ backgroundColor: primaryHex }}
           >
-            10
+            11
           </span>
           <p className="text-xs font-medium uppercase tracking-wider text-fbc-gray">
-            Paso 10 de 10
+            Paso 11 de 11
           </p>
         </div>
         <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-gray-100">
@@ -573,6 +573,8 @@ ${valueProp   ? `<p class="label">Propuesta de valor</p><p>${valueProp}</p>` : '
                   ? 'Desbloquear'
                   : isPending
                   ? 'Abriendo…'
+                  : fmt.key === 'pdf' || fmt.key === 'pdf-pro'
+                  ? 'Abrir PDF'
                   : 'Descargar'}
               </button>
             </div>

@@ -5,16 +5,17 @@ import type { WizardStep } from '@fbc/types';
 import { useWizardStore } from '@/store/wizard';
 
 const STEP_LABELS: Record<WizardStep, string> = {
-  brief: 'Briefing',
-  style: 'Estilo Visual',
-  colors: 'Colores',
-  typography: 'Tipografia',
-  logo: 'Logo',
-  voice: 'Tono de Voz',
-  tagline: 'Tagline',
-  guidelines: 'Guidelines',
-  preview: 'Preview',
-  export: 'Exportar',
+  logo:               'Logo',
+  brief:              'Briefing',
+  style:              'Estilo Visual',
+  colors:             'Colores',
+  typography:         'Tipografia',
+  voice:              'Tono de Voz',
+  tagline:            'Tagline',
+  'graphic-resources':'Recursos Gráficos',
+  guidelines:         'Guidelines',
+  preview:            'Preview',
+  export:             'Exportar',
 };
 
 export function WizardProgress() {

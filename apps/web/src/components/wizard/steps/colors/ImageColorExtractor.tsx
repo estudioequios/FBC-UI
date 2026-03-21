@@ -20,12 +20,11 @@ export function ImageColorExtractor({ onColorsExtracted, onSelectColor }: Props)
   function extractColors(img: HTMLImageElement): string[] {
     const canvas = canvasRef.current;
     if (!canvas) return [];
-
     const ctx = canvas.getContext('2d');
     if (!ctx) return [];
 
-    // Resize to max 100x100 for performance
-    const maxSize = 100;
+    // Resize to 150×150 for richer sampling
+    const maxSize = 150;
     const ratio = Math.min(maxSize / img.width, maxSize / img.height);
     const w = Math.round(img.width * ratio);
     const h = Math.round(img.height * ratio);
@@ -33,33 +32,41 @@ export function ImageColorExtractor({ onColorsExtracted, onSelectColor }: Props)
     canvas.height = h;
     ctx.drawImage(img, 0, 0, w, h);
 
-    const imageData = ctx.getImageData(0, 0, w, h);
-    const data = imageData.data;
+    const data = ctx.getImageData(0, 0, w, h).data;
 
-    // Simple color bucketing
+    // Finer quantization (step 16) for more granular color detection
     const buckets: Record<string, { r: number; g: number; b: number; count: number }> = {};
-
     for (let i = 0; i < data.length; i += 4) {
-      const r = Math.round(data[i]! / 32) * 32;
-      const g = Math.round(data[i + 1]! / 32) * 32;
-      const b = Math.round(data[i + 2]! / 32) * 32;
+      if (data[i + 3]! < 30) continue; // skip transparent
+      const r = Math.round(data[i]!     / 16) * 16;
+      const g = Math.round(data[i + 1]! / 16) * 16;
+      const b = Math.round(data[i + 2]! / 16) * 16;
+      // Skip near-white and near-black
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      if (lum > 230 || lum < 20) continue;
       const key = `${r}-${g}-${b}`;
-
-      if (!buckets[key]) {
-        buckets[key] = { r: data[i]!, g: data[i + 1]!, b: data[i + 2]!, count: 0 };
-      }
+      if (!buckets[key]) buckets[key] = { r, g, b, count: 0 };
       buckets[key]!.count++;
     }
 
-    // Sort by frequency, take top 6
-    const sorted = Object.values(buckets)
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 6);
+    // Sort by frequency descending
+    const sorted = Object.values(buckets).sort((a, b) => b.count - a.count);
 
-    return sorted.map(({ r, g, b }) => {
-      const toHex = (n: number) => n.toString(16).padStart(2, '0');
-      return `#${toHex(r)}${toHex(g)}${toHex(b)}`.toUpperCase();
-    });
+    // Deduplicate: skip colors too similar to already-selected ones
+    function colorDist(a: { r: number; g: number; b: number }, b: { r: number; g: number; b: number }) {
+      return Math.sqrt((a.r - b.r) ** 2 + (a.g - b.g) ** 2 + (a.b - b.b) ** 2);
+    }
+
+    const selected: { r: number; g: number; b: number }[] = [];
+    for (const c of sorted) {
+      if (selected.every((s) => colorDist(s, c) > 40)) {
+        selected.push(c);
+        if (selected.length >= 16) break;
+      }
+    }
+
+    const toHex = (n: number) => n.toString(16).padStart(2, '0');
+    return selected.map(({ r, g, b }) => `#${toHex(r)}${toHex(g)}${toHex(b)}`.toUpperCase());
   }
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -111,23 +118,24 @@ export function ImageColorExtractor({ onColorsExtracted, onSelectColor }: Props)
           {loading && <p className="text-xs text-fbc-gray">Extrayendo colores…</p>}
 
           {extractedColors.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {extractedColors.map((hex) => (
-                <button
-                  key={hex}
-                  type="button"
-                  onClick={() => onSelectColor(hex)}
-                  className="group flex items-center gap-1.5 rounded-full border border-gray-200 px-2 py-1 transition hover:border-fbc-violet"
-                >
-                  <div
-                    className="h-4 w-4 rounded-full border border-white shadow-sm"
+            <div>
+              <p className="mb-1.5 text-[10px] text-fbc-gray">{extractedColors.length} colores dominantes · haz clic para seleccionar</p>
+              <div className="grid grid-cols-8 gap-1.5">
+                {extractedColors.map((hex) => (
+                  <button
+                    key={hex}
+                    type="button"
+                    onClick={() => onSelectColor(hex)}
+                    title={hex}
+                    className="group relative h-8 w-full rounded-lg border border-white shadow-sm transition hover:scale-110 hover:ring-2 hover:ring-fbc-violet hover:ring-offset-1"
                     style={{ backgroundColor: hex }}
-                  />
-                  <span className="font-mono text-[10px] text-fbc-gray group-hover:text-fbc-violet">
-                    {hex}
-                  </span>
-                </button>
-              ))}
+                  >
+                    <span className="absolute inset-0 flex items-end justify-center pb-0.5 opacity-0 group-hover:opacity-100">
+                      <span className="rounded bg-black/40 px-0.5 text-[7px] font-bold text-white">{hex.slice(1)}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
             </div>
           )}
 

@@ -147,7 +147,7 @@ export function StyleStep({ brandId }: { brandId: string }) {
   }
 
   return (
-    <StepShell brandId={brandId} step="style" stepNumber={2}
+    <StepShell brandId={brandId} step="style" stepNumber={3}
       title="Estilo visual"
       description={
         hasContext

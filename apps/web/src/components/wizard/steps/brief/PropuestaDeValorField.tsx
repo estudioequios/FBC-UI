@@ -10,15 +10,21 @@ interface Props {
   value: string;
   onChange: (v: string) => void;
   error?: string;
+  done?: boolean;
 }
 
-export function PropuestaDeValorField({ value, onChange, error }: Props) {
+export function PropuestaDeValorField({ value, onChange, error, done }: Props) {
   const [showTooltip, setShowTooltip] = useState(false);
 
   return (
     <div>
       <label className="mb-1.5 flex items-center gap-2 text-sm font-medium text-fbc-dark">
         Propuesta de valor *
+        {done && (
+          <span className="flex h-4 w-4 items-center justify-center rounded-full bg-green-100 text-[9px] text-green-600">
+            ✓
+          </span>
+        )}
         <span
           className="relative cursor-help"
           onMouseEnter={() => setShowTooltip(true)}
