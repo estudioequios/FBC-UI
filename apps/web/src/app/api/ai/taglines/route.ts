@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { callAI, AIUnavailableError } from '@/lib/ai-client';
-
-// ── Types ───────────────────────────────────────────────────────────────────
+import { buildTaglinesPrompts } from '@/lib/ai-prompts';
+import { parseTaglinesResponse } from '@/lib/ai-xml-parser';
 
 interface TaglineOption {
   tagline: string;
@@ -17,105 +17,98 @@ interface TaglineRequest {
   voiceProfile: string;
 }
 
-// ── Simple XML parser ────────────────────────────────────────────────────────
-
-function extractTag(xml: string, tag: string): string {
-  const m = xml.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`, 'i'));
-  return m ? m[1]!.trim() : '';
-}
-
-function extractAllTags(xml: string, tag: string): string[] {
-  const re = new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`, 'gi');
-  const results: string[] = [];
-  let m;
-  while ((m = re.exec(xml)) !== null) results.push(m[1]!.trim());
-  return results;
-}
-
-function parseTaglines(xml: string): TaglineOption[] {
-  return extractAllTags(xml, 'option').map((opt) => ({
-    tagline: extractTag(opt, 'tagline'),
-    rationale: extractTag(opt, 'rationale'),
-    tone: extractTag(opt, 'tone'),
-  }));
-}
-
-// ── Fallback taglines (when no API key) ──────────────────────────────────────
-
 function fallbackTaglines(brand: TaglineRequest): TaglineOption[] {
   const { brandName, industry, voiceProfile } = brand;
 
   const toneMap: Record<string, TaglineOption[]> = {
     direct: [
-      { tagline: `${brandName}. Resultados, no promesas.`, rationale: 'Directo y sin adornos, transmite confianza inmediata.', tone: 'bold' },
-      { tagline: `Tu ${industry} al siguiente nivel.`, rationale: 'Simple, claro y centrado en el beneficio del cliente.', tone: 'functional' },
-      { tagline: `Menos ruido. Más impacto.`, rationale: 'Captura el posicionamiento minimalista y efectivo.', tone: 'bold' },
+      {
+        tagline: `${brandName}. Resultados, no promesas.`,
+        rationale: 'Directo y sin adornos, transmite confianza inmediata.',
+        tone: 'bold',
+      },
+      {
+        tagline: `Tu ${industry} al siguiente nivel.`,
+        rationale: 'Simple, claro y centrado en el beneficio del cliente.',
+        tone: 'functional',
+      },
+      {
+        tagline: 'Menos ruido. Mas impacto.',
+        rationale: 'Captura el posicionamiento minimalista y efectivo.',
+        tone: 'bold',
+      },
     ],
     inspirational: [
-      { tagline: `Construye el futuro que imaginaste.`, rationale: 'Aspiracional y universal, apela al potencial del cliente.', tone: 'aspirational' },
-      { tagline: `${brandName}. Donde empiezan los grandes cambios.`, rationale: 'Posiciona la marca como catalizador de transformación.', tone: 'aspirational' },
-      { tagline: `Más allá de los límites.`, rationale: 'Breve y poderoso, evoca superación y ambición.', tone: 'emotional' },
+      {
+        tagline: 'Construye el futuro que imaginaste.',
+        rationale: 'Aspiracional y universal, apela al potencial del cliente.',
+        tone: 'aspirational',
+      },
+      {
+        tagline: `${brandName}. Donde empiezan los grandes cambios.`,
+        rationale: 'Posiciona la marca como catalizador de transformacion.',
+        tone: 'aspirational',
+      },
+      {
+        tagline: 'Mas alla de los limites.',
+        rationale: 'Breve y poderoso, evoca superacion y ambicion.',
+        tone: 'emotional',
+      },
     ],
     technical: [
-      { tagline: `Precisión que impulsa resultados.`, rationale: 'Combina rigor técnico con orientación a negocio.', tone: 'functional' },
-      { tagline: `${brandName}. Datos que deciden.`, rationale: 'Resalta el enfoque basado en evidencia y métricas.', tone: 'functional' },
-      { tagline: `La inteligencia detrás del crecimiento.`, rationale: 'Técnico pero accesible, sugiere sofisticación analítica.', tone: 'aspirational' },
+      {
+        tagline: 'Precision que impulsa resultados.',
+        rationale: 'Combina rigor tecnico con orientacion a negocio.',
+        tone: 'functional',
+      },
+      {
+        tagline: `${brandName}. Datos que deciden.`,
+        rationale: 'Resalta el enfoque basado en evidencia y metricas.',
+        tone: 'functional',
+      },
+      {
+        tagline: 'La inteligencia detras del crecimiento.',
+        rationale: 'Tecnico pero accesible, sugiere sofisticacion analitica.',
+        tone: 'aspirational',
+      },
     ],
     friendly: [
-      { tagline: `${brandName}. Contigo en cada paso.`, rationale: 'Cercano y empático, refuerza la relación de apoyo.', tone: 'emotional' },
-      { tagline: `Simples soluciones para equipos reales.`, rationale: 'Accesible, sin pretensiones, orientado a las personas.', tone: 'functional' },
-      { tagline: `Juntos lo hacemos posible.`, rationale: 'Colaborativo y cálido, crea sentido de comunidad.', tone: 'emotional' },
+      {
+        tagline: `${brandName}. Contigo en cada paso.`,
+        rationale: 'Cercano y empatico, refuerza la relacion de apoyo.',
+        tone: 'emotional',
+      },
+      {
+        tagline: 'Simples soluciones para equipos reales.',
+        rationale: 'Accesible, sin pretensiones, orientado a las personas.',
+        tone: 'functional',
+      },
+      {
+        tagline: 'Juntos lo hacemos posible.',
+        rationale: 'Colaborativo y calido, crea sentido de comunidad.',
+        tone: 'emotional',
+      },
     ],
   };
 
-  return toneMap[voiceProfile] ?? toneMap['direct']!;
+  return toneMap[voiceProfile] ?? toneMap.direct!;
 }
-
-// ── Route handler ────────────────────────────────────────────────────────────
 
 export async function POST(req: NextRequest) {
   const body: TaglineRequest = await req.json();
   const { brandName, industry, personality, style, voiceProfile } = body;
 
   try {
-
-    const systemPrompt = `Eres el AI de branding de Fast-Brand Creator, un producto de Equios.
-Tu función es generar taglines auténticos y memorables para startups.
-Responde ÚNICAMENTE en XML. Sin preámbulos, sin explicaciones fuera del XML.`;
-
-    const userPrompt = `<brand_context>
-  <company_name>${brandName}</company_name>
-  <industry>${industry}</industry>
-  <personality>${personality.join(', ')}</personality>
-  <style>${style}</style>
-  <voice_profile>${voiceProfile}</voice_profile>
-</brand_context>
-
-Genera exactamente 3 opciones de tagline para esta empresa.
-Reglas: máximo 8 palabras cada una, en español, estructura gramatical diferente en cada opción, orientado a startups B2B/B2C.
-
-<response>
-  <taglines>
-    <option id="1">
-      <tagline>TAGLINE AQUÍ</tagline>
-      <rationale>Por qué encaja con esta marca (1 frase)</rationale>
-      <tone>emotional | aspirational | functional | bold</tone>
-    </option>
-    <option id="2">
-      <tagline>TAGLINE AQUÍ</tagline>
-      <rationale>Por qué encaja con esta marca (1 frase)</rationale>
-      <tone>emotional | aspirational | functional | bold</tone>
-    </option>
-    <option id="3">
-      <tagline>TAGLINE AQUÍ</tagline>
-      <rationale>Por qué encaja con esta marca (1 frase)</rationale>
-      <tone>emotional | aspirational | functional | bold</tone>
-    </option>
-  </taglines>
-</response>`;
+    const { systemPrompt, userPrompt } = buildTaglinesPrompts({
+      brandName,
+      industry,
+      personality,
+      style,
+      voiceProfile,
+    });
 
     const text = await callAI(systemPrompt, userPrompt, { maxTokens: 1024 });
-    const taglines = parseTaglines(text);
+    const taglines = parseTaglinesResponse(text);
 
     if (taglines.length < 3) {
       return NextResponse.json({ taglines: fallbackTaglines(body), fallback: true });
@@ -127,9 +120,6 @@ Reglas: máximo 8 palabras cada una, en español, estructura gramatical diferent
       return NextResponse.json({ taglines: fallbackTaglines(body), fallback: true });
     }
     console.error('Tagline route error:', err);
-    return NextResponse.json(
-      { error: 'Error generando taglines' },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: 'Error generando taglines' }, { status: 500 });
   }
 }

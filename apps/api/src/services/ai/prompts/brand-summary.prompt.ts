@@ -41,7 +41,7 @@ export function userPrompt(input: BrandSummaryInput): string {
   <primary_color>${primaryHex ?? 'no definido'}</primary_color>
   <heading_font>${headingFont ?? 'no definido'}</heading_font>
   <voice_profile>${voiceProfile ?? brand.voice?.profile ?? 'no definido'}</voice_profile>
-  <tagline>${tagline ?? brand.voice?.tagline ?? ''}</tagline>
+  <tagline>${tagline ?? brand.identity.tagline ?? ''}</tagline>
   <propuesta_de_valor>${propuestaDeValor ?? ''}</propuesta_de_valor>
   <publico_objetivo>${publicoObjetivo ?? ''}</publico_objetivo>
 </brand_data>

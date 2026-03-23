@@ -43,7 +43,7 @@ export function userPrompt(input: CoherenceInput): string {
   <primary_color>${primaryHex ?? 'no definido'}</primary_color>
   <heading_font>${headingFont ?? 'no definido'}</heading_font>
   <voice_profile>${voiceProfile ?? brand.voice?.profile ?? 'no definido'}</voice_profile>
-  <tagline>${tagline ?? brand.voice?.tagline ?? 'no definido'}</tagline>
+  <tagline>${tagline ?? brand.identity.tagline ?? 'no definido'}</tagline>
   ${axesXml}
 </brand_identity>
 

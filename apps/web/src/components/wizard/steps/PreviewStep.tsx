@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import type { VoiceStepData } from '@fbc/types';
 import { useWizardStore } from '@/store/wizard';
 import { saveStepData, advanceBrandStep } from '@/lib/wizard';
 import { useState } from 'react';
@@ -58,7 +59,7 @@ export function PreviewStep({ brandId }: { brandId: string }) {
   const colors     = steps.colors?.data     as { primaryHex?: string } | undefined;
   const typography = steps.typography?.data as { headingFont?: string; bodyFont?: string } | undefined;
   const logo       = steps.logo?.data       as { shape?: string; logoUrl?: string; isLightLogo?: boolean } | undefined;
-  const voice      = steps.voice?.data      as { voiceProfile?: string; axes?: Record<string, number> } | undefined;
+  const voice      = steps.voice?.data      as VoiceStepData | undefined;
   const tagline    = steps.tagline?.data    as { selectedTagline?: string } | undefined;
 
   const brandName   = brief?.name            ?? 'Tu Marca';
