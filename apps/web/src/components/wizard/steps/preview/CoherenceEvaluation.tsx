@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import type { VoiceAxes } from '@fbc/types';
 
 interface DimensionScore {
   label:   string;
@@ -21,7 +22,7 @@ interface Props {
   brandName?:       string;
   tagline?:         string;
   propuestaDeValor?: string;
-  voiceAxes?:       Record<string, number>;
+  voiceAxes?:       VoiceAxes;
 }
 
 const DIMENSION_COLORS = ['#5B5BD6', '#F72585', '#2EC4B6', '#FF9F1C'];

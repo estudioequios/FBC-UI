@@ -4,13 +4,13 @@
  */
 
 export function extractTag(xml: string, tag: string): string | null {
-  const regex = new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`, 'i');
+  const regex = new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)</${tag}>`, 'i');
   const match = xml.match(regex);
   return match ? match[1]!.trim() : null;
 }
 
 export function extractAllTags(xml: string, tag: string): string[] {
-  const regex = new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`, 'gi');
+  const regex = new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)</${tag}>`, 'gi');
   const matches: string[] = [];
   let match;
   while ((match = regex.exec(xml)) !== null) {
@@ -20,7 +20,7 @@ export function extractAllTags(xml: string, tag: string): string[] {
 }
 
 export function extractAttribute(xml: string, tag: string, attr: string): string | null {
-  const regex = new RegExp(`<${tag}[^>]*${attr}=['"]([^'"]*?)['"][^>]*>`, 'i');
+  const regex = new RegExp(`<${tag}\\b[^>]*\\b${attr}=['"]([^'"]*?)['"][^>]*>`, 'i');
   const match = xml.match(regex);
   return match ? match[1]! : null;
 }
