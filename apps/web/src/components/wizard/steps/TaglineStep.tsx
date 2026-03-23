@@ -148,6 +148,10 @@ export function TaglineStep({ brandId }: { brandId: string }) {
         }),
       });
       const data = await res.json();
+      if (!res.ok) {
+        setError('No se pudieron generar los taglines. Intenta de nuevo.');
+        return;
+      }
       setTaglines(data.taglines ?? []);
       setIsFallback(data.fallback ?? false);
       setSelected(null);
@@ -355,7 +359,10 @@ export function TaglineStep({ brandId }: { brandId: string }) {
             return (
               <div
                 key={idx}
+                role="button"
+                tabIndex={0}
                 onClick={() => !isEditing && setSelected(idx)}
+                onKeyDown={(e) => e.key === 'Enter' && !isEditing && setSelected(idx)}
                 className={`relative cursor-pointer rounded-xl border-2 p-5 transition ${
                   isSelected
                     ? 'border-fbc-violet bg-fbc-violet/5 shadow-md'

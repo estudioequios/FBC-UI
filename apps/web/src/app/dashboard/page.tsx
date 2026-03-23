@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useEffect, useState, useCallback } from 'react';
+import { Suspense, useEffect, useRef, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase, getUser } from '@/lib/auth';
@@ -310,20 +310,51 @@ function NewBrandModal({
   onClose: () => void;
   onCreated: (id: string) => void;
 }) {
-  const [name,     setName]     = useState('');
-  const [industry, setIndustry] = useState('');
-  const [search,   setSearch]   = useState('');
-  const [loading,  setLoading]  = useState(false);
-  const [error,    setError]    = useState('');
+  const [name,              setName]              = useState('');
+  const [industry,          setIndustry]          = useState('');
+  const [industrySearch,    setIndustrySearch]    = useState('');
+  const [dropdownOpen,      setDropdownOpen]      = useState(false);
+  const [isCustomIndustry,  setIsCustomIndustry]  = useState(false);
+  const [customIndustryText,setCustomIndustryText]= useState('');
+  const [loading,           setLoading]           = useState(false);
+  const [error,             setError]             = useState('');
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  // Close dropdown on outside click
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setDropdownOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const filteredCategories = INDUSTRY_CATEGORIES
     .map((cat) => ({
       ...cat,
       industries: cat.industries.filter((ind) =>
-        ind.toLowerCase().includes(search.toLowerCase()),
+        ind.toLowerCase().includes(industrySearch.toLowerCase()),
       ),
     }))
     .filter((cat) => cat.industries.length > 0);
+
+  const effectiveIndustry = isCustomIndustry ? customIndustryText.trim() : industry;
+
+  function handleIndustrySelect(value: string) {
+    if (value === '__custom__') {
+      setIsCustomIndustry(true);
+      setIndustry('');
+      setDropdownOpen(false);
+      setIndustrySearch('');
+    } else {
+      setIsCustomIndustry(false);
+      setIndustry(value);
+      setDropdownOpen(false);
+      setIndustrySearch('');
+    }
+  }
 
   async function handleCreate() {
     if (!name.trim()) { setError('El nombre es obligatorio'); return; }
@@ -339,7 +370,7 @@ function NewBrandModal({
         .insert({
           user_id:      user.id,
           name:         name.trim(),
-          industry:     industry || null,
+          industry:     effectiveIndustry || null,
           status:       'draft',
           current_step: 'logo',
         })
@@ -348,12 +379,11 @@ function NewBrandModal({
 
       if (dbError) throw new Error(dbError.message);
 
-      // Seed brief step so Step 1 opens pre-filled with name + industry
       await supabase.from('brand_steps').upsert(
         {
           brand_id:  data.id,
           step:      'brief',
-          step_data: { name: name.trim(), industry: industry || null },
+          step_data: { name: name.trim(), industry: effectiveIndustry || null },
         },
         { onConflict: 'brand_id,step' },
       );
@@ -393,35 +423,85 @@ function NewBrandModal({
             />
           </div>
 
-          {/* Industry */}
+          {/* Industry — custom dropdown */}
           <div>
             <label className="mb-1.5 block text-sm font-medium text-fbc-dark">
               Industria <span className="text-fbc-gray">(opcional)</span>
             </label>
-            <input
-              type="text"
-              placeholder="Buscar industria…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="mb-2 w-full rounded-lg border border-gray-200 px-4 py-2 text-sm outline-none transition focus:border-fbc-violet focus:ring-2 focus:ring-fbc-violet/20"
-            />
-            <select
-              value={industry}
-              onChange={(e) => setIndustry(e.target.value)}
-              size={6}
-              className="w-full rounded-lg border border-gray-200 px-2 py-1 text-sm outline-none transition focus:border-fbc-violet focus:ring-2 focus:ring-fbc-violet/20"
-            >
-              <option value="">— Selecciona una industria —</option>
-              {filteredCategories.map((cat) => (
-                <optgroup key={cat.label} label={cat.label}>
-                  {cat.industries.map((ind) => (
-                    <option key={ind} value={ind}>{ind}</option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-            {industry && (
-              <p className="mt-1 text-xs text-fbc-violet">{industry}</p>
+
+            <div ref={dropdownRef} className="relative">
+              {/* Trigger */}
+              <button
+                type="button"
+                onClick={() => setDropdownOpen((o) => !o)}
+                className={`flex w-full items-center justify-between rounded-lg border px-4 py-2.5 text-sm transition focus:outline-none focus:ring-2 border-gray-200 focus:border-fbc-violet focus:ring-fbc-violet/20 ${effectiveIndustry ? 'text-fbc-dark' : 'text-gray-400'}`}
+              >
+                <span>{effectiveIndustry || '— Selecciona una industria —'}</span>
+                <span className="ml-2 text-gray-400">{dropdownOpen ? '▲' : '▼'}</span>
+              </button>
+
+              {/* Dropdown panel */}
+              {dropdownOpen && (
+                <div className="absolute z-50 mt-1 w-full rounded-xl border border-gray-200 bg-white shadow-xl">
+                  <div className="border-b border-gray-100 p-2">
+                    <input
+                      type="text"
+                      autoFocus
+                      placeholder="Buscar industria…"
+                      value={industrySearch}
+                      onChange={(e) => setIndustrySearch(e.target.value)}
+                      className="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-sm outline-none transition focus:border-fbc-violet focus:ring-2 focus:ring-fbc-violet/20 placeholder:text-gray-300"
+                    />
+                  </div>
+                  <ul className="max-h-52 overflow-y-auto py-1">
+                    {filteredCategories.map((cat) => (
+                      <li key={cat.label}>
+                        <div className="px-3 pt-2 pb-0.5 text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                          {cat.label}
+                        </div>
+                        {cat.industries.map((ind) => (
+                          <button
+                            key={ind}
+                            type="button"
+                            onMouseDown={(e) => { e.preventDefault(); handleIndustrySelect(ind); }}
+                            className={`w-full px-4 py-1.5 text-left text-sm transition hover:bg-fbc-violet/5 hover:text-fbc-violet ${
+                              industry === ind && !isCustomIndustry
+                                ? 'bg-fbc-violet/10 font-semibold text-fbc-violet'
+                                : 'text-fbc-dark'
+                            }`}
+                          >
+                            {ind}
+                          </button>
+                        ))}
+                      </li>
+                    ))}
+                    <li className="mt-1 border-t border-gray-100">
+                      <button
+                        type="button"
+                        onMouseDown={(e) => { e.preventDefault(); handleIndustrySelect('__custom__'); }}
+                        className={`w-full px-4 py-2 text-left text-sm transition hover:bg-fbc-violet/5 hover:text-fbc-violet ${
+                          isCustomIndustry ? 'bg-fbc-violet/10 font-semibold text-fbc-violet' : 'text-fbc-gray'
+                        }`}
+                      >
+                        ✏️ Otra industria...
+                      </button>
+                    </li>
+                  </ul>
+                </div>
+              )}
+            </div>
+
+            {/* Custom industry text input */}
+            {isCustomIndustry && (
+              <input
+                type="text"
+                value={customIndustryText}
+                onChange={(e) => setCustomIndustryText(e.target.value)}
+                placeholder="Escribe tu industria (ej. Moda sostenible, Agro-tech…)"
+                maxLength={100}
+                autoFocus
+                className="mt-2 w-full rounded-lg border border-gray-200 px-4 py-2.5 text-sm outline-none transition focus:border-fbc-violet focus:ring-2 focus:ring-fbc-violet/20"
+              />
             )}
           </div>
 

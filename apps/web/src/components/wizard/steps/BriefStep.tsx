@@ -204,7 +204,7 @@ export function BriefStep({ brandId }: { brandId: string }) {
                       <button
                         key={ind}
                         type="button"
-                        onClick={() => handleIndustrySelect(ind)}
+                        onMouseDown={(e) => { e.preventDefault(); handleIndustrySelect(ind); }}
                         className={`w-full px-4 py-1.5 text-left text-sm transition hover:bg-fbc-violet/5 hover:text-fbc-violet ${
                           industry === ind && !isCustomIndustry
                             ? 'bg-fbc-violet/8 font-semibold text-fbc-violet'
@@ -221,7 +221,7 @@ export function BriefStep({ brandId }: { brandId: string }) {
                 <li className="border-t border-gray-100 mt-1">
                   <button
                     type="button"
-                    onClick={() => handleIndustrySelect('__custom__')}
+                    onMouseDown={(e) => { e.preventDefault(); handleIndustrySelect('__custom__'); }}
                     className={`w-full px-4 py-2 text-left text-sm transition hover:bg-fbc-violet/5 hover:text-fbc-violet ${
                       isCustomIndustry ? 'bg-fbc-violet/8 font-semibold text-fbc-violet' : 'text-fbc-gray'
                     }`}
