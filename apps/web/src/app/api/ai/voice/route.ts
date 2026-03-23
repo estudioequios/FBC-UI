@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { callAI, AIUnavailableError } from '@/lib/ai-client';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -46,23 +47,10 @@ function fallbackVoiceProfile(axes: VoiceAxes): string {
 // ── Route handler ─────────────────────────────────────────────────────────────
 
 export async function POST(req: NextRequest) {
+  const body: VoiceRequest = await req.json();
+  const { brandName, industry, personality, stylePreset = 'minimal', axes } = body;
+
   try {
-    const body: VoiceRequest = await req.json();
-    const { brandName, industry, personality, stylePreset = 'minimal', axes } = body;
-
-    const apiKey = process.env.ANTHROPIC_API_KEY;
-
-    if (!apiKey) {
-      return NextResponse.json({
-        voiceProfile: fallbackVoiceProfile(axes),
-        voiceSummary: null,
-        attributes: [],
-        copyExamples: [],
-        doSay: [],
-        dontSay: [],
-        fallback: true,
-      });
-    }
 
     const formalLabel      = axes.formalCercano < 35     ? 'formal'       : axes.formalCercano > 65     ? 'cercano'      : 'equilibrado';
     const emocionalLabel   = axes.racionalEmocional < 35 ? 'racional'     : axes.racionalEmocional > 65 ? 'emocional'    : 'balanceado';
@@ -116,27 +104,7 @@ Para los copy_examples, usa el nombre real de la empresa.
   </dont_say>
 </response>`;
 
-    const anthropicRes = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': apiKey,
-        'anthropic-version': '2023-06-01',
-      },
-      body: JSON.stringify({
-        model: 'claude-sonnet-4-6',
-        max_tokens: 1024,
-        system: systemPrompt,
-        messages: [{ role: 'user', content: userPrompt }],
-      }),
-    });
-
-    if (!anthropicRes.ok) {
-      return NextResponse.json({ voiceProfile: fallbackVoiceProfile(axes), fallback: true });
-    }
-
-    const data = await anthropicRes.json();
-    const text: string = data.content?.[0]?.text ?? '';
+    const text = await callAI(systemPrompt, userPrompt, { maxTokens: 1024 });
 
     const VALID_PROFILES = ['direct', 'inspirational', 'technical', 'friendly', 'bold', 'premium', 'empathetic', 'authoritative'];
     const rawProfile = extractTag(text, 'voice_profile');
@@ -156,6 +124,9 @@ Para los copy_examples, usa el nombre real de la empresa.
 
     return NextResponse.json({ voiceProfile, voiceSummary, attributes, copyExamples, doSay, dontSay, fallback: false });
   } catch (err) {
+    if (err instanceof AIUnavailableError) {
+      return NextResponse.json({ voiceProfile: fallbackVoiceProfile(axes), voiceSummary: null, attributes: [], copyExamples: [], doSay: [], dontSay: [], fallback: true });
+    }
     console.error('Voice route error:', err);
     return NextResponse.json({ error: 'Error generando perfil de voz' }, { status: 500 });
   }

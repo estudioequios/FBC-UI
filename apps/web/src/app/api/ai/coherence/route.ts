@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { callAI, AIUnavailableError } from '@/lib/ai-client';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -37,12 +38,6 @@ export async function POST(req: NextRequest) {
       tagline         = '',
       propuestaDeValor = '',
     } = body;
-
-    const apiKey = process.env.ANTHROPIC_API_KEY;
-
-    if (!apiKey) {
-      return NextResponse.json({ fallback: true });
-    }
 
     const axesXml = voiceAxes
       ? `  <voice_axes>
@@ -110,27 +105,7 @@ Luego calcula un score global ponderado y da 2-3 recomendaciones concretas.
   </recommendations>
 </response>`;
 
-    const anthropicRes = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': apiKey,
-        'anthropic-version': '2023-06-01',
-      },
-      body: JSON.stringify({
-        model: 'claude-sonnet-4-6',
-        max_tokens: 1500,
-        system: systemPrompt,
-        messages: [{ role: 'user', content: userPrompt }],
-      }),
-    });
-
-    if (!anthropicRes.ok) {
-      return NextResponse.json({ fallback: true });
-    }
-
-    const data = await anthropicRes.json();
-    const text: string = data.content?.[0]?.text ?? '';
+    const text = await callAI(systemPrompt, userPrompt, { maxTokens: 1500 });
 
     function extractTag(xml: string, tag: string): string {
       const m = xml.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`, 'i'));
@@ -163,6 +138,9 @@ Luego calcula un score global ponderado y da 2-3 recomendaciones concretas.
 
     return NextResponse.json({ overallScore, overallLabel, dimensions, recommendations, fallback: false });
   } catch (err) {
+    if (err instanceof AIUnavailableError) {
+      return NextResponse.json({ fallback: true });
+    }
     console.error('Coherence route error:', err);
     return NextResponse.json({ fallback: true });
   }

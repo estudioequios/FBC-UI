@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { callAI, AIUnavailableError } from '@/lib/ai-client';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -23,28 +24,18 @@ function fallbackStyle(stylePreset?: string): string {
 // ── Route handler ─────────────────────────────────────────────────────────────
 
 export async function POST(req: NextRequest) {
+  const body: GraphicStyleRequest = await req.json();
+  const {
+    brandName,
+    industry     = '',
+    personality  = [],
+    stylePreset  = 'minimal',
+    primaryHex   = '',
+    voiceProfile = 'direct',
+    tagline      = '',
+  } = body;
+
   try {
-    const body: GraphicStyleRequest = await req.json();
-    const {
-      brandName,
-      industry     = '',
-      personality  = [],
-      stylePreset  = 'minimal',
-      primaryHex   = '',
-      voiceProfile = 'direct',
-      tagline      = '',
-    } = body;
-
-    const apiKey = process.env.ANTHROPIC_API_KEY;
-
-    if (!apiKey) {
-      return NextResponse.json({
-        style:       fallbackStyle(stylePreset),
-        rationale:   'Sugerencia basada en tu estilo visual.',
-        description: '',
-        fallback:    true,
-      });
-    }
 
     const systemPrompt = `Eres el AI de branding de Fast-Brand Creator, un producto de Equios.
 Tu función es recomendar el estilo gráfico más coherente para una marca dados sus atributos de identidad.
@@ -72,27 +63,7 @@ Los estilos disponibles son:
   <description>Cómo se vería aplicado en la marca (1 frase)</description>
 </response>`;
 
-    const anthropicRes = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': apiKey,
-        'anthropic-version': '2023-06-01',
-      },
-      body: JSON.stringify({
-        model: 'claude-sonnet-4-6',
-        max_tokens: 512,
-        system: systemPrompt,
-        messages: [{ role: 'user', content: userPrompt }],
-      }),
-    });
-
-    if (!anthropicRes.ok) {
-      return NextResponse.json({ style: fallbackStyle(stylePreset), rationale: '', description: '', fallback: true });
-    }
-
-    const data = await anthropicRes.json();
-    const text: string = data.content?.[0]?.text ?? '';
+    const text = await callAI(systemPrompt, userPrompt, { maxTokens: 512 });
 
     function extractTag(xml: string, tag: string): string {
       const m = xml.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`, 'i'));
@@ -107,6 +78,9 @@ Los estilos disponibles son:
 
     return NextResponse.json({ style, rationale, description, fallback: false });
   } catch (err) {
+    if (err instanceof AIUnavailableError) {
+      return NextResponse.json({ style: fallbackStyle(stylePreset), rationale: '', description: '', fallback: true });
+    }
     console.error('Graphic style route error:', err);
     return NextResponse.json({ style: fallbackStyle(), rationale: '', description: '', fallback: true });
   }

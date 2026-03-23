@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { callAI, AIUnavailableError } from '@/lib/ai-client';
 
 // ── Types ───────────────────────────────────────────────────────────────────
 
@@ -73,16 +74,10 @@ function fallbackTaglines(brand: TaglineRequest): TaglineOption[] {
 // ── Route handler ────────────────────────────────────────────────────────────
 
 export async function POST(req: NextRequest) {
+  const body: TaglineRequest = await req.json();
+  const { brandName, industry, personality, style, voiceProfile } = body;
+
   try {
-    const body: TaglineRequest = await req.json();
-    const { brandName, industry, personality, style, voiceProfile } = body;
-
-    const apiKey = process.env.ANTHROPIC_API_KEY;
-
-    // Without API key → return deterministic fallbacks
-    if (!apiKey) {
-      return NextResponse.json({ taglines: fallbackTaglines(body), fallback: true });
-    }
 
     const systemPrompt = `Eres el AI de branding de Fast-Brand Creator, un producto de Equios.
 Tu función es generar taglines auténticos y memorables para startups.
@@ -119,28 +114,7 @@ Reglas: máximo 8 palabras cada una, en español, estructura gramatical diferent
   </taglines>
 </response>`;
 
-    const anthropicRes = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': apiKey,
-        'anthropic-version': '2023-06-01',
-      },
-      body: JSON.stringify({
-        model: 'claude-sonnet-4-6',
-        max_tokens: 1024,
-        system: systemPrompt,
-        messages: [{ role: 'user', content: userPrompt }],
-      }),
-    });
-
-    if (!anthropicRes.ok) {
-      console.error('Anthropic API error:', anthropicRes.status);
-      return NextResponse.json({ taglines: fallbackTaglines(body), fallback: true });
-    }
-
-    const data = await anthropicRes.json();
-    const text: string = data.content?.[0]?.text ?? '';
+    const text = await callAI(systemPrompt, userPrompt, { maxTokens: 1024 });
     const taglines = parseTaglines(text);
 
     if (taglines.length < 3) {
@@ -149,6 +123,9 @@ Reglas: máximo 8 palabras cada una, en español, estructura gramatical diferent
 
     return NextResponse.json({ taglines, fallback: false });
   } catch (err) {
+    if (err instanceof AIUnavailableError) {
+      return NextResponse.json({ taglines: fallbackTaglines(body), fallback: true });
+    }
     console.error('Tagline route error:', err);
     return NextResponse.json(
       { error: 'Error generando taglines' },
