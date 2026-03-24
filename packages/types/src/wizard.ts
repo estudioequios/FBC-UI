@@ -71,6 +71,9 @@ export interface LogoStepData {
   coherenceScore?: number;
   variants?: Partial<Record<LogoVariant, string>>;
   narrativeMeaning?: string;
+  isotopoUrl?: string;
+  resourceUrls?: string[];
+  extractedPrimaryColor?: string;
 }
 
 export interface VoiceStepData {

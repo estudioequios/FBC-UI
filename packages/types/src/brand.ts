@@ -31,14 +31,13 @@ export interface ColorProportions {
   background: number;
 }
 
-/** Logo variant types for the 6 automatic variants */
+/** Logo variant types for the 5 automatic variants */
 export type LogoVariant =
-  | 'principal'
-  | 'logomark'
-  | 'wordmark'
-  | 'icon-app'
-  | 'monochrome'
-  | 'social-media';
+  | 'principal'     // logo completo a color
+  | 'isotipo'       // solo el ícono
+  | 'monochrome'    // logo full negro sobre blanco
+  | 'social-media'  // isotipo sobre fondo
+  | 'dark-bg';      // logo blanco sobre fondo oscuro
 
 /** Strategic approach for tagline generation */
 export type TaglineApproach =

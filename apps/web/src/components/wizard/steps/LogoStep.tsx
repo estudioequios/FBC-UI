@@ -5,21 +5,10 @@ import { useRouter } from 'next/navigation';
 import { useWizardStore } from '@/store/wizard';
 import { StepShell } from '@/components/wizard/StepShell';
 import { saveStepData, advanceBrandStep, loadStepData } from '@/lib/wizard';
-import type { LogoVariant } from '@fbc/types';
-import { LogoPathSelector } from './logo/LogoPathSelector';
-import { LogoUploader }     from './logo/LogoUploader';
-import { LogoGenerator }    from './logo/LogoGenerator';
 import { LogoVariantsGrid } from './logo/LogoVariantsGrid';
 import { MomentoWow }       from './logo/MomentoWow';
-import { LogoExportPack }   from './logo/LogoExportPack';
 
-// ── Types ───────────────────────────────────────────────────────────────────
-
-type Shape  = 'circle' | 'square' | 'hex' | 'diamond' | 'triangle';
-type Weight = '400' | '600' | '700' | '900';
-type Path   = 'select' | 'own' | 'generate';
-
-// ── SVG helpers ──────────────────────────────────────────────────────────────
+// ── Helpers ────────────────────────────────────────────────────────────────────
 
 function getInitials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
@@ -28,154 +17,164 @@ function getInitials(name: string): string {
   return (words[0]![0]! + words[words.length - 1]![0]!).toUpperCase();
 }
 
-function buildSvg(
-  initials:  string,
-  shape:     Shape,
-  weight:    Weight,
-  fillColor: string,
-  textColor  = 'white',
-): string {
-  const size = 200;
-  const cx   = size / 2;
-
-  let shapeEl: string;
-  if (shape === 'circle') {
-    shapeEl = `<circle cx="${cx}" cy="${cx}" r="${cx - 10}" fill="${fillColor}"/>`;
-  } else if (shape === 'square') {
-    shapeEl = `<rect x="10" y="10" width="${size - 20}" height="${size - 20}" rx="20" fill="${fillColor}"/>`;
-  } else if (shape === 'hex') {
-    const r   = cx - 10;
-    const pts = Array.from({ length: 6 }, (_, i) => {
-      const a = (Math.PI / 3) * i - Math.PI / 2;
-      return `${(cx + r * Math.cos(a)).toFixed(1)},${(cx + r * Math.sin(a)).toFixed(1)}`;
-    }).join(' ');
-    shapeEl = `<polygon points="${pts}" fill="${fillColor}"/>`;
-  } else if (shape === 'diamond') {
-    shapeEl = `<polygon points="${cx},10 ${size - 10},${cx} ${cx},${size - 10} 10,${cx}" fill="${fillColor}"/>`;
-  } else {
-    // triangle
-    shapeEl = `<polygon points="${cx},10 ${size - 10},${size - 10} 10,${size - 10}" fill="${fillColor}"/>`;
-  }
-
-  return [
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" style="width:100%;height:100%;display:block;">`,
-    shapeEl,
-    `<text x="${cx}" y="${cx}" text-anchor="middle" dominant-baseline="central"`,
-    ` fill="${textColor}" font-family="Arial, sans-serif" font-size="72" font-weight="${weight}">`,
-    initials,
-    `</text></svg>`,
-  ].join('');
+async function extractDominantColor(dataUrl: string): Promise<string | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width;
+      canvas.height = img.height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) { resolve(null); return; }
+      ctx.drawImage(img, 0, 0);
+      const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const counts: Record<string, number> = {};
+      for (let i = 0; i < data.length; i += 4) {
+        const r = data[i]!, g = data[i + 1]!, b = data[i + 2]!, a = data[i + 3]!;
+        if (a < 30) continue;
+        if (r > 240 && g > 240 && b > 240) continue;
+        if (r < 15  && g < 15  && b < 15)  continue;
+        const key = `${Math.round(r / 10) * 10},${Math.round(g / 10) * 10},${Math.round(b / 10) * 10}`;
+        counts[key] = (counts[key] ?? 0) + 1;
+      }
+      const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+      if (!top) { resolve(null); return; }
+      const [r, g, b] = top[0].split(',').map(Number) as [number, number, number];
+      resolve('#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join(''));
+    };
+    img.onerror = () => resolve(null);
+    img.src = dataUrl;
+  });
 }
 
-function svgToDataUrl(svg: string): string {
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+async function detectIsLight(dataUrl: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.min(img.width, 100);
+      canvas.height = Math.min(img.height, 100);
+      const ctx = canvas.getContext('2d');
+      if (!ctx) { resolve(false); return; }
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      let total = 0, count = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        if ((data[i + 3] ?? 0) < 30) continue;
+        total += (0.299 * (data[i] ?? 0) + 0.587 * (data[i + 1] ?? 0) + 0.114 * (data[i + 2] ?? 0)) / 255;
+        count++;
+      }
+      resolve(count > 0 && total / count > 0.7);
+    };
+    img.onerror = () => resolve(false);
+    img.src = dataUrl;
+  });
 }
 
-// ─── Component ────────────────────────────────────────────────────────────────
+// ── Component ──────────────────────────────────────────────────────────────────
 
 export function LogoStep({ brandId }: { brandId: string }) {
   const router = useRouter();
   const { setStepData, markCompleted, steps } = useWizardStore();
 
-  const [path,            setPath]            = useState<Path>('select');
-  const [shape,           setShape]           = useState<Shape>('circle');
-  const [weight,          setWeight]          = useState<Weight>('700');
-  const [uploadedDataUrl, setUploadedDataUrl] = useState<string | null>(null);
-  const [coherenceScore,  setCoherenceScore]  = useState<number | null>(null);
-  const [isLightLogo,     setIsLightLogo]     = useState<boolean | null>(null);
-  const [saving,          setSaving]          = useState(false);
-  const [saveError,       setSaveError]       = useState('');
+  const [logoUrl,               setLogoUrl]               = useState<string | null>(null);
+  const [isotopoUrl,            setIsotopoUrl]            = useState<string | null>(null);
+  const [resourceUrls,          setResourceUrls]          = useState<string[]>([]);
+  const [extractedPrimaryColor, setExtractedPrimaryColor] = useState<string | null>(null);
+  const [isLightLogo,           setIsLightLogo]           = useState<boolean | null>(null);
+  const [saving,                setSaving]                = useState(false);
+  const [saveError,             setSaveError]             = useState('');
 
   // Pull data from previous steps
-  const briefData  = steps.brief?.data  as { name?: string; industry?: string; propuestaDeValor?: string } | undefined;
+  const briefData  = steps.brief?.data  as { name?: string; propuestaDeValor?: string } | undefined;
   const colorsData = steps.colors?.data as { primaryHex?: string } | undefined;
-  const typoData   = steps.typography?.data as { headingFont?: string } | undefined;
+  const taglineData = steps.tagline?.data as { selectedTagline?: string } | undefined;
 
-  const brandName        = briefData?.name              ?? 'Brand';
+  const brandName        = briefData?.name             ?? 'Brand';
   const propuestaDeValor = briefData?.propuestaDeValor;
-  const primaryHex  = colorsData?.primaryHex ?? '#5B5BD6';
-  const initials    = useMemo(() => getInitials(brandName), [brandName]);
+  const tagline          = taglineData?.selectedTagline;
+  const primaryHex       = colorsData?.primaryHex ?? '#5B5BD6';
 
-  // Generated SVGs
-  const svgColor    = buildSvg(initials, shape, weight, primaryHex,  'white');
-  const svgDark     = buildSvg(initials, shape, weight, '#1A1A2E',   'white');
-  const svgMono     = buildSvg(initials, shape, weight, '#212529',   'white');
-  const svgWhite    = buildSvg(initials, shape, weight, '#FFFFFF',   '#1A1A2E');
-  const svgIconApp  = buildSvg(initials, shape, weight, primaryHex,  'white');
+  // Effective primary color: extracted from logo, or fallback from colors step
+  const activePrimaryColor = extractedPrimaryColor ?? primaryHex;
 
-  const activeLogoSvg     = uploadedDataUrl ? '' : svgColor;
-  const activeLogoDataUrl = uploadedDataUrl ?? svgToDataUrl(svgColor);
-
-  // Build variants record — si hay logo subido, todas las variantes lo usan
-  const variants: Partial<Record<LogoVariant, string>> = uploadedDataUrl
-    ? {
-        principal:      uploadedDataUrl,
-        logomark:       uploadedDataUrl,
-        'icon-app':     uploadedDataUrl,
-        monochrome:     uploadedDataUrl,
-        'social-media': uploadedDataUrl,
-      }
-    : {
-        principal:    svgColor,
-        logomark:     svgColor,
-        'icon-app':   svgIconApp,
-        monochrome:   svgMono,
-        'social-media': svgColor,
-      };
-
-  // Restore saved config
+  // Restore saved data
   useEffect(() => {
     loadStepData(brandId, 'logo').then((data) => {
       if (!data) return;
-      if (data.shape)     setShape(data.shape as Shape);
-      if (data.fontWeight) setWeight(data.fontWeight as Weight);
-      if (data.type === 'uploaded' && data.logoUrl) {
-        setUploadedDataUrl(data.logoUrl as string);
-        setPath('own');
-      } else if (data.type) {
-        setPath('generate');
-      }
+      if (data.logoUrl)               setLogoUrl(data.logoUrl as string);
+      if (data.isotopoUrl)            setIsotopoUrl(data.isotopoUrl as string);
+      if (Array.isArray(data.resourceUrls)) setResourceUrls(data.resourceUrls as string[]);
+      if (data.extractedPrimaryColor) setExtractedPrimaryColor(data.extractedPrimaryColor as string);
+      if (data.isLightLogo !== undefined) setIsLightLogo(data.isLightLogo as boolean);
     });
   }, [brandId]);
 
-  function handleGeneratorChange(s: Shape, w: Weight) {
-    setShape(s);
-    setWeight(w);
+  async function handleLogoUpload(file: File) {
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      const dataUrl = e.target?.result as string;
+      setLogoUrl(dataUrl);
+      const [color, light] = await Promise.all([
+        extractDominantColor(dataUrl),
+        detectIsLight(dataUrl),
+      ]);
+      if (color) setExtractedPrimaryColor(color);
+      setIsLightLogo(light);
+    };
+    reader.readAsDataURL(file);
   }
 
-  function handleUploaded(dataUrl: string, score: number, isLight: boolean) {
-    setUploadedDataUrl(dataUrl);
-    setCoherenceScore(score);
-    setIsLightLogo(isLight);
+  async function handleIsotopoUpload(file: File) {
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      const dataUrl = e.target?.result as string;
+      setIsotopoUrl(dataUrl);
+      if (!extractedPrimaryColor) {
+        const color = await extractDominantColor(dataUrl);
+        if (color) setExtractedPrimaryColor(color);
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function handleResourcesUpload(files: FileList) {
+    const readers = Array.from(files).map(
+      (file) =>
+        new Promise<string>((resolve) => {
+          const reader = new FileReader();
+          reader.onload = (e) => resolve(e.target?.result as string);
+          reader.readAsDataURL(file);
+        }),
+    );
+    Promise.all(readers).then((urls) => setResourceUrls((prev) => [...prev, ...urls]));
+  }
+
+  function removeResource(index: number) {
+    setResourceUrls((prev) => prev.filter((_, i) => i !== index));
   }
 
   async function handleContinue(): Promise<boolean> {
-    const isOwn       = path === 'own' && uploadedDataUrl;
-    const isGenerated = path === 'generate';
-
-    if (!isOwn && !isGenerated) return false;
+    if (!logoUrl) return false;
 
     setSaving(true);
     try {
-      const logoUrl = isOwn ? uploadedDataUrl! : svgToDataUrl(svgColor);
-
       await saveStepData(brandId, 'logo', {
-        type:           isOwn ? 'uploaded' : 'generated',
-        shape:          isOwn ? undefined : shape,
-        fontWeight:     isOwn ? undefined : weight,
+        type: 'uploaded',
         logoUrl,
-        isLightLogo:    isOwn ? (isLightLogo ?? undefined) : undefined,
-        coherenceScore: isOwn ? coherenceScore ?? undefined : undefined,
-        variants:       isOwn ? undefined : {
-          principal:     svgToDataUrl(svgColor),
-          logomark:      svgToDataUrl(svgColor),
-          'icon-app':    svgToDataUrl(svgIconApp),
-          monochrome:    svgToDataUrl(svgMono),
-          'social-media':svgToDataUrl(svgColor),
-        },
+        isotopoUrl: isotopoUrl ?? undefined,
+        resourceUrls: resourceUrls.length > 0 ? resourceUrls : undefined,
+        extractedPrimaryColor: extractedPrimaryColor ?? undefined,
+        isLightLogo: isLightLogo ?? undefined,
       });
       await advanceBrandStep(brandId, 'brief');
-      setStepData('logo', { type: isOwn ? 'uploaded' : 'generated', logoUrl, isLightLogo: isLightLogo ?? undefined });
+      setStepData('logo', {
+        type: 'uploaded',
+        logoUrl,
+        isotopoUrl: isotopoUrl ?? undefined,
+        extractedPrimaryColor: extractedPrimaryColor ?? undefined,
+        isLightLogo: isLightLogo ?? undefined,
+      });
       markCompleted('logo');
       router.push(`/brand/${brandId}/wizard/brief`);
       return true;
@@ -186,101 +185,211 @@ export function LogoStep({ brandId }: { brandId: string }) {
     }
   }
 
-  const logoIsReady = path === 'own' ? !!uploadedDataUrl : path === 'generate';
-
   return (
     <StepShell
       brandId={brandId}
       step="logo"
       stepNumber={1}
       title="Identidad Visual Primaria"
-      description="Define el símbolo que representará tu marca en cada punto de contacto."
+      description="Sube tu logo y recursos gráficos. Desde aquí construimos toda tu identidad."
       saving={saving}
       errorMsg={saveError}
       onContinue={handleContinue}
     >
+      <p className="text-sm text-fbc-gray italic">
+        "Aquí comienza tu camino. Desde tu logo construimos todo."
+      </p>
 
-      {/* ── Path selector ─────────────────────────────────────────────── */}
-      {path === 'select' && (
-        <LogoPathSelector onSelect={setPath} />
+      {/* ── Zona A — Logo completo (OBLIGATORIO) ──────────────────────── */}
+      <UploadZone
+        title="Logo completo"
+        description="Tu marca escrita: incluye isotipo + nombre de marca"
+        badge={logoUrl ? 'Cargado' : 'Obligatorio'}
+        badgeVariant={logoUrl ? 'success' : 'required'}
+        accept=".svg,.png,.jpg,.jpeg,.webp"
+        multiple={false}
+        previewUrl={logoUrl}
+        onFileSelect={(files) => files[0] && handleLogoUpload(files[0])}
+        onClear={() => { setLogoUrl(null); setExtractedPrimaryColor(null); setIsLightLogo(null); }}
+        colorSwatch={extractedPrimaryColor}
+      />
+
+      {/* ── Zona B — Isotipo (OPCIONAL) ────────────────────────────────── */}
+      <UploadZone
+        title="Isotipo"
+        description="Solo el ícono, sin texto ni nombre de marca"
+        badge={isotopoUrl ? 'Cargado' : 'Opcional'}
+        badgeVariant={isotopoUrl ? 'success' : 'optional'}
+        accept=".svg,.png,.jpg,.jpeg,.webp"
+        multiple={false}
+        previewUrl={isotopoUrl}
+        onFileSelect={(files) => files[0] && handleIsotopoUpload(files[0])}
+        onClear={() => setIsotopoUrl(null)}
+      />
+
+      {/* ── Zona C — Recursos gráficos (OPCIONAL, múltiples) ───────────── */}
+      <UploadZone
+        title="Recursos gráficos"
+        description="Formas consistentes que acompañan tus gráficas siempre"
+        badge={resourceUrls.length > 0 ? `${resourceUrls.length} archivo(s)` : 'Opcional'}
+        badgeVariant={resourceUrls.length > 0 ? 'success' : 'optional'}
+        accept=".svg,.png,.jpg,.jpeg,.webp"
+        multiple={true}
+        previewUrls={resourceUrls}
+        onFileSelect={(files) => handleResourcesUpload(files as unknown as FileList)}
+        onRemoveResource={removeResource}
+      />
+
+      {/* ── Variantes y mockups — solo cuando logoUrl existe ─────────── */}
+      {logoUrl && (
+        <>
+          <LogoVariantsGrid
+            logoUrl={logoUrl}
+            isotopoUrl={isotopoUrl ?? undefined}
+            primaryColor={activePrimaryColor}
+            brandName={brandName}
+            isLightLogo={isLightLogo ?? undefined}
+          />
+          <MomentoWow
+            logoDataUrl={logoUrl}
+            isotopoUrl={isotopoUrl ?? undefined}
+            brandName={brandName}
+            primaryColor={activePrimaryColor}
+            tagline={tagline}
+            propuestaDeValor={propuestaDeValor}
+          />
+        </>
       )}
-
-      {/* ── Own logo: uploader ────────────────────────────────────────── */}
-      {path === 'own' && (
-        <LogoUploader
-          brandName={brandName}
-          primaryColor={primaryHex}
-          onLogoSet={handleUploaded}
-          onSwitchPath={() => setPath('select')}
-        />
-      )}
-
-      {/* ── Generated logo: generator ────────────────────────────────── */}
-      {path === 'generate' && (
-        <LogoGenerator
-          initials={initials}
-          brandName={brandName}
-          primaryColor={primaryHex}
-          onSwitchPath={() => setPath('select')}
-          onShapeChange={handleGeneratorChange}
-        />
-      )}
-
-      {/* ── Live preview (shown when generating) ─────────────────────── */}
-      {path === 'generate' && (
-        <div>
-          <p className="mb-3 text-sm font-medium text-fbc-dark">Vista previa</p>
-          <div className="flex flex-wrap items-end gap-6">
-            {[
-              { svg: svgColor,  label: 'Color',   bg: 'bg-white' },
-              { svg: svgDark,   label: 'Dark',    bg: 'bg-white' },
-              { svg: svgWhite,  label: 'White',   bg: 'bg-gray-900' },
-              { svg: svgMono,   label: 'Mono',    bg: 'bg-white' },
-            ].map(({ svg, label, bg }) => (
-              <div key={label} className="text-center">
-                <div
-                  className={`h-16 w-16 overflow-hidden rounded-xl shadow-md ${bg}`}
-                  dangerouslySetInnerHTML={{ __html: svg }}
-                />
-                <p className="mt-1 text-[10px] text-fbc-gray">{label}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* ── 6 variants grid ──────────────────────────────────────────── */}
-      {logoIsReady && (
-        <LogoVariantsGrid
-          variants={variants}
-          primaryColor={primaryHex}
-          brandName={brandName}
-          logoIsLight={isLightLogo ?? undefined}
-        />
-      )}
-
-      {/* ── Momento WOW ──────────────────────────────────────────────── */}
-      {logoIsReady && (
-        <MomentoWow
-          logoSvg={activeLogoSvg}
-          logoDataUrl={activeLogoDataUrl}
-          brandName={brandName}
-          primaryColor={primaryHex}
-          propuestaDeValor={propuestaDeValor}
-        />
-      )}
-
-      {/* ── Export pack (generated only) ─────────────────────────────── */}
-      {path === 'generate' && (
-        <LogoExportPack
-          brandName={brandName}
-          svgColor={svgColor}
-          svgDark={svgDark}
-          svgMono={svgMono}
-          primaryColor={primaryHex}
-        />
-      )}
-
     </StepShell>
+  );
+}
+
+// ── UploadZone ─────────────────────────────────────────────────────────────────
+
+interface UploadZoneProps {
+  title: string;
+  description: string;
+  badge: string;
+  badgeVariant: 'success' | 'required' | 'optional';
+  accept: string;
+  multiple: boolean;
+  previewUrl?: string | null;
+  previewUrls?: string[];
+  colorSwatch?: string | null;
+  onFileSelect: (files: File[]) => void;
+  onClear?: () => void;
+  onRemoveResource?: (index: number) => void;
+}
+
+function UploadZone({
+  title, description, badge, badgeVariant, accept, multiple,
+  previewUrl, previewUrls, colorSwatch, onFileSelect, onClear, onRemoveResource,
+}: UploadZoneProps) {
+  const [dragging, setDragging] = useState(false);
+
+  const badgeClasses = {
+    success:  'bg-green-100 text-green-700',
+    required: 'bg-red-100 text-red-600',
+    optional: 'bg-gray-100 text-gray-500',
+  }[badgeVariant];
+
+  function handleDrop(e: React.DragEvent) {
+    e.preventDefault();
+    setDragging(false);
+    const files = Array.from(e.dataTransfer.files);
+    if (files.length) onFileSelect(files);
+  }
+
+  function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(e.target.files ?? []);
+    if (files.length) onFileSelect(files);
+    e.target.value = '';
+  }
+
+  const hasContent = previewUrl || (previewUrls && previewUrls.length > 0);
+
+  return (
+    <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+      {/* Header */}
+      <div className="mb-3 flex items-start justify-between">
+        <div>
+          <h3 className="text-sm font-semibold text-fbc-dark">{title}</h3>
+          <p className="text-xs text-fbc-gray">{description}</p>
+        </div>
+        <span className={`ml-3 shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${badgeClasses}`}>
+          {badge}
+        </span>
+      </div>
+
+      {/* Drop zone */}
+      <label
+        className={`flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed px-4 py-4 text-center transition ${
+          dragging
+            ? 'border-fbc-violet bg-fbc-violet/5'
+            : hasContent
+            ? 'border-green-300 bg-green-50'
+            : 'border-gray-200 bg-gray-50 hover:border-fbc-violet hover:bg-fbc-violet/5'
+        }`}
+        onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={handleDrop}
+      >
+        <input type="file" accept={accept} multiple={multiple} className="sr-only" onChange={handleChange} />
+
+        {/* Single file preview */}
+        {previewUrl ? (
+          <div className="flex flex-col items-center gap-2 w-full">
+            <img src={previewUrl} alt={title} className="h-20 max-w-full rounded-lg object-contain" />
+            {colorSwatch && (
+              <div className="flex items-center gap-1.5 text-[10px] text-fbc-gray">
+                <span
+                  className="inline-block h-3 w-3 rounded-full border border-gray-200"
+                  style={{ backgroundColor: colorSwatch }}
+                />
+                Color detectado: <span className="font-mono font-medium text-fbc-dark">{colorSwatch}</span>
+              </div>
+            )}
+            <p className="text-[10px] text-fbc-gray">Haz clic o arrastra para reemplazar</p>
+          </div>
+        ) : previewUrls && previewUrls.length > 0 ? (
+          <div className="flex flex-col items-center gap-2 w-full">
+            <div className="flex flex-wrap justify-center gap-2">
+              {previewUrls.map((url, i) => (
+                <div key={i} className="relative group">
+                  <img src={url} alt={`recurso ${i + 1}`} className="h-14 w-14 rounded-lg object-contain border border-gray-200" />
+                  <button
+                    type="button"
+                    onClick={(e) => { e.preventDefault(); onRemoveResource?.(i); }}
+                    className="absolute -right-1 -top-1 hidden h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[8px] text-white group-hover:flex"
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+            </div>
+            <p className="text-[10px] text-fbc-gray">Haz clic o arrastra para agregar más</p>
+          </div>
+        ) : (
+          <>
+            <span className="mb-1 text-2xl">☁️</span>
+            <p className="text-xs font-medium text-fbc-dark">
+              Arrastra tu archivo o <span className="text-fbc-violet">haz clic</span>
+            </p>
+            <p className="text-[10px] text-fbc-gray">SVG, PNG, JPG · recomendado fondo transparente</p>
+          </>
+        )}
+      </label>
+
+      {/* Clear button */}
+      {previewUrl && onClear && (
+        <button
+          type="button"
+          onClick={onClear}
+          className="mt-2 text-[10px] text-red-400 hover:text-red-600 transition"
+        >
+          Eliminar
+        </button>
+      )}
+    </div>
   );
 }

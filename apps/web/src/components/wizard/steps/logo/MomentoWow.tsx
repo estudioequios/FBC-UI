@@ -3,8 +3,8 @@
 import { useState } from 'react';
 
 interface Props {
-  logoSvg: string;              // SVG HTML string
-  logoDataUrl: string;          // data:image/svg+xml... for <img>
+  logoDataUrl: string;
+  isotopoUrl?: string;
   brandName: string;
   primaryColor: string;
   tagline?: string;
@@ -20,7 +20,7 @@ const CONTEXTS: { key: Context; label: string; emoji: string }[] = [
   { key: 'presentation', label: 'Presentación',    emoji: '📊' },
 ];
 
-export function MomentoWow({ logoDataUrl, brandName, primaryColor, tagline, propuestaDeValor }: Props) {
+export function MomentoWow({ logoDataUrl, isotopoUrl, brandName, primaryColor, tagline, propuestaDeValor }: Props) {
   const [active, setActive] = useState<Context>('landing');
 
   return (
@@ -62,7 +62,7 @@ export function MomentoWow({ logoDataUrl, brandName, primaryColor, tagline, prop
         )}
         {active === 'instagram' && (
           <InstagramMockup
-            logoDataUrl={logoDataUrl}
+            logoDataUrl={isotopoUrl ?? logoDataUrl}
             brandName={brandName}
             primaryColor={primaryColor}
             tagline={tagline}
@@ -92,7 +92,7 @@ export function MomentoWow({ logoDataUrl, brandName, primaryColor, tagline, prop
 
 function LandingMockup({
   logoDataUrl, brandName, primaryColor, tagline, propuestaDeValor,
-}: Omit<Props, 'logoSvg'>) {
+}: Omit<Props, 'isotopoUrl'>) {
   return (
     <div className="overflow-hidden rounded-xl border border-gray-200 bg-gray-50">
       {/* Nav */}
@@ -143,7 +143,7 @@ function LandingMockup({
 // FBC-103: no duplicate logo  FBC-105: show Instagram profile view, not post
 function InstagramMockup({
   logoDataUrl, brandName, primaryColor, tagline,
-}: Omit<Props, 'logoSvg'>) {
+}: { logoDataUrl: string; brandName: string; primaryColor: string; tagline?: string }) {
   const handle = brandName.toLowerCase().replace(/\s+/g, '');
   return (
     <div className="flex justify-center">
@@ -214,7 +214,7 @@ function InstagramMockup({
 // FBC-104: business card, not credit card
 function CardMockup({
   logoDataUrl, brandName, primaryColor,
-}: Omit<Props, 'logoSvg' | 'tagline' | 'propuestaDeValor'>) {
+}: { logoDataUrl: string; brandName: string; primaryColor: string }) {
   const handle = brandName.toLowerCase().replace(/\s+/g, '');
   return (
     <div className="flex justify-center">
@@ -231,9 +231,14 @@ function CardMockup({
         <div className="absolute -bottom-8 -left-8 h-24 w-24 rounded-full bg-white/5" />
 
         <div className="relative flex h-full flex-col justify-between p-5">
-          {/* Logo + brand */}
+          {/* Logo + brand — white mono filter on colored background */}
           <div className="flex items-center gap-2">
-            <img src={logoDataUrl} alt="logo" className="h-8 w-8 rounded-md bg-white/20 p-0.5 object-contain" />
+            <img
+              src={logoDataUrl}
+              alt="logo"
+              className="h-8 w-8 rounded-md bg-white/20 p-0.5 object-contain"
+              style={{ filter: 'brightness(0) invert(1)' }}
+            />
             <p className="text-sm font-bold tracking-wide text-white">{brandName}</p>
           </div>
 
@@ -255,7 +260,7 @@ function CardMockup({
 
 function PresentationMockup({
   logoDataUrl, brandName, primaryColor, tagline,
-}: Omit<Props, 'logoSvg'>) {
+}: { logoDataUrl: string; brandName: string; primaryColor: string; tagline?: string }) {
   return (
     <div
       className="relative overflow-hidden rounded-xl shadow-md"
@@ -266,7 +271,12 @@ function PresentationMockup({
     >
       {/* Slide content */}
       <div className="flex h-full flex-col items-center justify-center px-8 text-center">
-        <img src={logoDataUrl} alt="logo" className="mb-4 h-14 w-14 rounded-xl object-contain" />
+        <img
+          src={logoDataUrl}
+          alt="logo"
+          className="mb-4 h-14 w-14 rounded-xl object-contain"
+          style={{ filter: 'brightness(0) invert(1)' }}
+        />
         <h2 className="mb-2 text-2xl font-bold text-white">{brandName}</h2>
         <p className="text-sm text-white/60">
           {tagline ?? 'Construyendo el futuro, hoy.'}
@@ -282,7 +292,12 @@ function PresentationMockup({
 
       {/* Top bar */}
       <div className="absolute left-0 top-0 flex w-full items-center justify-between px-4 py-2">
-        <img src={logoDataUrl} alt="logo" className="h-5 w-5 rounded opacity-60 object-contain" />
+        <img
+          src={logoDataUrl}
+          alt="logo"
+          className="h-5 w-5 rounded opacity-60 object-contain"
+          style={{ filter: 'brightness(0) invert(1)' }}
+        />
         <span className="text-[9px] font-bold uppercase tracking-widest text-white/30">
           Confidencial
         </span>
