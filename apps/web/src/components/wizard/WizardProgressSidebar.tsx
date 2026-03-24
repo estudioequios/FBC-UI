@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useWizardStore } from '@/store/wizard';
 import { useShallow } from 'zustand/react/shallow';
@@ -41,8 +42,8 @@ export function WizardProgressSidebar({ brandId, brandName: brandNameProp }: Pro
     <aside className="flex h-full w-64 flex-col border-r border-gray-100 bg-white">
       {/* Logo + back */}
       <div className="border-b border-gray-100 px-5 py-4">
-        <Link href="/" className="text-lg font-bold tracking-tight text-fbc-dark">
-          Fast-Brand <span className="text-fbc-violet">Creator</span>
+        <Link href="/">
+          <Image src="/equios-logo.png" alt="Equios" width={120} height={28} className="h-5 w-auto" />
         </Link>
       </div>
 
@@ -67,17 +68,17 @@ export function WizardProgressSidebar({ brandId, brandName: brandNameProp }: Pro
                   href={`/brand/${brandId}/wizard/${s.key}`}
                   className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition ${
                     isActive
-                      ? 'bg-fbc-violet/8 font-semibold text-fbc-violet'
+                      ? 'bg-equios-midnight/8 font-semibold text-equios-midnight'
                       : isCompleted
-                      ? 'text-fbc-dark hover:bg-gray-50'
-                      : 'text-fbc-gray hover:bg-gray-50 hover:text-fbc-dark'
+                      ? 'text-fbc-dark hover:bg-gray-50 hover:text-equios-dusk'
+                      : 'text-fbc-gray hover:bg-gray-50 hover:text-equios-dusk'
                   }`}
                 >
                   {/* Step indicator */}
                   <span
                     className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold transition ${
                       isActive
-                        ? 'bg-fbc-violet text-white'
+                        ? 'bg-equios-midnight text-white'
                         : isCompleted
                         ? 'bg-green-100 text-green-600'
                         : 'bg-gray-100 text-fbc-gray'

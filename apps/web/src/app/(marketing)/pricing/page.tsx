@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { HeroSection } from '@/components/landing/HeroSection';
 
 // ─── SEO ─────────────────────────────────────────────────────────────────────
 
@@ -118,30 +119,19 @@ const FAQS = [
 
 export default function PricingPage() {
   return (
-    <main className="bg-fbc-light">
+    <main className="bg-white">
       {/* ── Hero ──────────────────────────────────────────────────────── */}
-      <section className="px-4 pb-16 pt-24 text-center">
-        <span className="inline-flex items-center gap-2 rounded-full border border-fbc-violet/30 bg-fbc-violet/5 px-4 py-1.5 text-sm font-medium text-fbc-violet">
-          Planes simples y transparentes
-        </span>
-        <h1 className="mx-auto mt-6 max-w-2xl text-4xl font-bold leading-tight text-fbc-dark sm:text-5xl">
-          Tu Brand Book profesional.{' '}
-          <span className="text-fbc-violet">Sin sorpresas.</span>
-        </h1>
-        <p className="mx-auto mt-4 max-w-xl text-lg text-fbc-gray">
-          Empieza gratis y actualiza cuando tu marca lo necesite.
-        </p>
-      </section>
+      <HeroSection minimal />
 
       {/* ── Plans ─────────────────────────────────────────────────────── */}
-      <section className="mx-auto max-w-5xl px-4 pb-24">
+      <section className="mx-auto max-w-5xl px-4 pb-24 pt-16">
         <div className="grid gap-6 sm:grid-cols-3">
           {PLANS.map((plan) => (
             <div
               key={plan.key}
               className={`relative flex flex-col overflow-hidden rounded-3xl border transition ${
                 plan.highlight
-                  ? 'border-fbc-violet shadow-xl shadow-fbc-violet/10'
+                  ? 'border-equios-midnight shadow-xl shadow-equios-midnight/20'
                   : 'border-gray-200 bg-white'
               }`}
             >
@@ -150,7 +140,7 @@ export default function PricingPage() {
                 <div
                   className={`absolute right-4 top-4 rounded-full px-3 py-1 text-[11px] font-bold ${
                     plan.highlight
-                      ? 'bg-fbc-violet text-white'
+                      ? 'bg-equios-dusk text-white'
                       : 'bg-amber-100 text-amber-700'
                   }`}
                 >
@@ -161,14 +151,14 @@ export default function PricingPage() {
               {/* Header */}
               <div
                 className={`px-7 pb-6 pt-7 ${
-                  plan.highlight ? 'bg-fbc-violet text-white' : 'bg-white'
+                  plan.highlight ? 'bg-equios-midnight text-white' : 'bg-white'
                 }`}
               >
                 <p className={`text-sm font-semibold ${plan.highlight ? 'opacity-80' : 'text-fbc-gray'}`}>
                   {plan.name}
                 </p>
                 <div className="mt-3 flex items-end gap-1">
-                  <span className={`text-5xl font-bold ${plan.highlight ? 'text-white' : 'text-fbc-dark'}`}>
+                  <span className={`text-5xl font-bold ${plan.highlight ? 'text-white' : 'text-equios-midnight'}`}>
                     {plan.price}
                   </span>
                   <span className={`mb-1 text-sm ${plan.highlight ? 'opacity-70' : 'text-fbc-gray'}`}>
@@ -186,13 +176,13 @@ export default function PricingPage() {
               </div>
 
               {/* CTA */}
-              <div className={`px-7 py-5 ${plan.highlight ? 'bg-fbc-violet' : 'bg-white'}`}>
+              <div className={`px-7 py-5 ${plan.highlight ? 'bg-equios-midnight' : 'bg-white'}`}>
                 <Link
                   href={plan.ctaHref}
-                  className={`block w-full rounded-xl py-3 text-center text-sm font-bold transition ${
+                  className={`block w-full rounded-full py-3 text-center text-sm font-bold transition ${
                     plan.highlight
-                      ? 'bg-white text-fbc-violet hover:bg-gray-50'
-                      : 'bg-fbc-violet text-white hover:opacity-90'
+                      ? 'bg-white text-equios-midnight hover:bg-gray-50'
+                      : 'bg-equios-terracotta text-white hover:bg-[#945B46]'
                   }`}
                 >
                   {plan.cta}
@@ -206,12 +196,12 @@ export default function PricingPage() {
                     <li key={feat.text} className="flex items-start gap-2.5 text-sm">
                       <span
                         className={`mt-0.5 shrink-0 font-bold ${
-                          feat.included ? 'text-fbc-violet' : 'text-gray-300'
+                          feat.included ? 'text-equios-dusk' : 'text-gray-300'
                         }`}
                       >
                         {feat.included ? '✓' : '✕'}
                       </span>
-                      <span className={feat.included ? 'text-fbc-dark' : 'text-gray-400'}>
+                      <span className={feat.included ? 'text-equios-midnight' : 'text-gray-400'}>
                         {feat.text}
                       </span>
                     </li>
@@ -226,13 +216,13 @@ export default function PricingPage() {
       {/* ── FAQ ───────────────────────────────────────────────────────── */}
       <section className="border-t border-gray-200 bg-white px-4 py-20">
         <div className="mx-auto max-w-2xl">
-          <h2 className="mb-10 text-center text-3xl font-bold text-fbc-dark">
+          <h2 className="mb-10 text-center text-3xl font-bold text-equios-midnight">
             Preguntas frecuentes
           </h2>
           <dl className="space-y-6">
             {FAQS.map((faq) => (
               <div key={faq.q} className="rounded-2xl border border-gray-100 p-6">
-                <dt className="font-semibold text-fbc-dark">{faq.q}</dt>
+                <dt className="font-semibold text-equios-midnight">{faq.q}</dt>
                 <dd className="mt-2 text-sm leading-relaxed text-fbc-gray">{faq.a}</dd>
               </div>
             ))}
@@ -241,17 +231,17 @@ export default function PricingPage() {
       </section>
 
       {/* ── Bottom CTA ────────────────────────────────────────────────── */}
-      <section className="bg-fbc-dark px-4 py-20 text-center">
+      <section className="bg-equios-midnight px-4 py-20 text-center">
         <h2 className="text-3xl font-bold text-white">
           Tu marca, lista en{' '}
-          <span className="text-fbc-violet">30 minutos</span>
+          <span className="text-equios-dusk">30 minutos</span>
         </h2>
-        <p className="mx-auto mt-4 max-w-lg text-fbc-gray">
+        <p className="mx-auto mt-4 max-w-lg text-equios-dusk">
           Únete a los founders que ya tienen una identidad de marca profesional sin necesitar diseñadores ni agencias.
         </p>
         <Link
           href="/register"
-          className="mt-8 inline-block rounded-full bg-fbc-violet px-8 py-4 font-bold text-white transition hover:opacity-90"
+          className="mt-8 inline-block rounded-full bg-equios-terracotta px-8 py-4 font-bold text-white transition hover:bg-[#945B46]"
         >
           Crear mi marca gratis — 0 tarjeta →
         </Link>
