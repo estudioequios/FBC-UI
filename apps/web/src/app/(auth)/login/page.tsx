@@ -49,7 +49,7 @@ export default function LoginPage() {
           <h1 className="text-2xl font-bold text-fbc-dark">Bienvenido de vuelta</h1>
           <p className="mt-1 text-sm text-fbc-gray">
             {'¿No tienes cuenta? '}
-            <Link href="/register" className="font-medium text-fbc-violet hover:underline">
+            <Link href="/register" className="font-medium text-equios-dusk hover:underline">
               Regístrate gratis
             </Link>
           </p>
@@ -68,7 +68,7 @@ export default function LoginPage() {
               autoComplete="email"
               placeholder="tu@startup.com"
               {...register('email')}
-              className="w-full rounded-lg border border-gray-200 px-4 py-2.5 text-sm text-fbc-dark placeholder:text-gray-300 outline-none transition focus:border-fbc-violet focus:ring-2 focus:ring-fbc-violet/20"
+              className="w-full rounded-lg border border-gray-200 px-4 py-2.5 text-sm text-fbc-dark placeholder:text-gray-300 outline-none transition focus:border-equios-dusk focus:ring-2 focus:ring-equios-dusk/20"
             />
             {errors.email && (
               <p className="mt-1 text-xs text-red-500">{errors.email.message}</p>
@@ -81,7 +81,7 @@ export default function LoginPage() {
               <label htmlFor="password" className="block text-sm font-medium text-fbc-dark">
                 Contraseña
               </label>
-              <Link href="/forgot-password" className="text-xs text-fbc-gray hover:text-fbc-violet">
+              <Link href="/forgot-password" className="text-xs text-fbc-gray hover:text-equios-dusk">
                 ¿Olvidaste tu contraseña?
               </Link>
             </div>
@@ -91,7 +91,7 @@ export default function LoginPage() {
               autoComplete="current-password"
               placeholder="••••••••"
               {...register('password')}
-              className="w-full rounded-lg border border-gray-200 px-4 py-2.5 text-sm text-fbc-dark placeholder:text-gray-300 outline-none transition focus:border-fbc-violet focus:ring-2 focus:ring-fbc-violet/20"
+              className="w-full rounded-lg border border-gray-200 px-4 py-2.5 text-sm text-fbc-dark placeholder:text-gray-300 outline-none transition focus:border-equios-dusk focus:ring-2 focus:ring-equios-dusk/20"
             />
             {errors.password && (
               <p className="mt-1 text-xs text-red-500">{errors.password.message}</p>
@@ -109,7 +109,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="mt-2 w-full rounded-full bg-fbc-violet py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+            className="mt-2 w-full rounded-full bg-equios-terracotta py-3 text-sm font-semibold text-white transition hover:bg-[#945B46] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isSubmitting ? 'Iniciando sesión…' : 'Iniciar sesión'}
           </button>

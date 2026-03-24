@@ -48,7 +48,7 @@ function stepProgress(currentStep: string): number {
 
 function UpgradeBanner({ onDismiss }: { onDismiss: () => void }) {
   return (
-    <div className="mb-6 flex items-start gap-4 rounded-2xl bg-gradient-to-r from-fbc-violet to-orange-400 p-5 text-white shadow-lg">
+    <div className="mb-6 flex items-start gap-4 rounded-2xl bg-gradient-to-r from-equios-midnight to-equios-dusk p-5 text-white shadow-lg">
       <span className="mt-0.5 shrink-0 text-2xl">🎉</span>
       <div className="flex-1 min-w-0">
         <p className="font-bold text-lg leading-tight">¡Bienvenido a Fast-Brand Pro!</p>
@@ -74,7 +74,7 @@ function UpgradeBanner({ onDismiss }: { onDismiss: () => void }) {
 
 function FreeUpgradeCta() {
   return (
-    <div className="mb-6 flex items-center justify-between gap-4 rounded-2xl border border-fbc-violet/20 bg-fbc-violet/5 p-5">
+    <div className="mb-6 flex items-center justify-between gap-4 rounded-2xl border border-equios-terracotta/20 bg-equios-terracotta/5 p-5">
       <div>
         <p className="font-semibold text-fbc-dark">Estás en el plan Gratis</p>
         <p className="mt-0.5 text-sm text-fbc-gray">
@@ -83,7 +83,7 @@ function FreeUpgradeCta() {
       </div>
       <Link
         href="/pricing"
-        className="shrink-0 rounded-full bg-fbc-violet px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90"
+        className="shrink-0 rounded-full bg-equios-terracotta px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#945B46]"
       >
         Ver Pro →
       </Link>
@@ -155,7 +155,7 @@ function DashboardPageInner() {
           <div className="flex items-center gap-2">
             <h1 className="text-2xl font-bold text-fbc-dark">Mis Marcas</h1>
             {!planLoading && isPro && (
-              <span className="rounded-full bg-fbc-violet/10 px-2.5 py-0.5 text-xs font-bold text-fbc-violet">
+              <span className="rounded-full bg-equios-dusk/10 px-2.5 py-0.5 text-xs font-bold text-equios-dusk">
                 PRO ✓
               </span>
             )}
@@ -168,7 +168,7 @@ function DashboardPageInner() {
         </div>
         <button
           onClick={() => setShowModal(true)}
-          className="rounded-full bg-fbc-violet px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90"
+          className="rounded-full bg-equios-terracotta px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#945B46]"
         >
           + Nueva Marca
         </button>
@@ -193,7 +193,7 @@ function DashboardPageInner() {
           </p>
           <button
             onClick={() => setShowModal(true)}
-            className="mt-6 rounded-full bg-fbc-violet px-6 py-2.5 text-sm font-semibold text-white transition hover:opacity-90"
+            className="mt-6 rounded-full bg-equios-terracotta px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#945B46]"
           >
             Empezar ahora
           </button>
@@ -210,7 +210,7 @@ function DashboardPageInner() {
           {/* New brand tile */}
           <button
             onClick={() => setShowModal(true)}
-            className="flex min-h-44 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-gray-200 bg-white text-fbc-gray transition hover:border-fbc-violet hover:text-fbc-violet"
+            className="flex min-h-44 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-gray-200 bg-white text-fbc-gray transition hover:border-equios-dusk hover:text-equios-dusk"
           >
             <span className="text-3xl">+</span>
             <span className="mt-1 text-sm font-medium">Nueva Marca</span>
@@ -235,10 +235,40 @@ function BrandCard({ brand }: { brand: Brand }) {
   const progress = stepProgress(brand.current_step);
   const pct = Math.round((progress / STEP_ORDER.length) * 100);
 
+  const [logoData, setLogoData] = useState<{
+    url: string | null;
+    isLight: boolean;
+    primaryColor: string;
+  } | null>(null);
+
   // Treat brands already at the export step as 'ready' even if the DB hasn't
   // been updated yet (e.g. brands completed before this fix was deployed).
   const effectiveStatus: Brand['status'] =
     brand.current_step === 'export' ? 'ready' : brand.status;
+
+  // Fetch logo and colors from Supabase
+  useEffect(() => {
+    const fetchLogoData = async () => {
+      const { data, error } = await supabase
+        .from('brand_steps')
+        .select('step, step_data')
+        .eq('brand_id', brand.id)
+        .in('step', ['logo', 'colors']);
+
+      if (error || !data) return;
+
+      const logoStep = data.find(s => s.step === 'logo')?.step_data as any;
+      const colorsStep = data.find(s => s.step === 'colors')?.step_data as any;
+
+      setLogoData({
+        url: logoStep?.isotopoUrl ?? logoStep?.logoUrl ?? null,
+        isLight: logoStep?.isLightLogo ?? false,
+        primaryColor: colorsStep?.primaryHex ?? colorsStep?.extractedPrimaryColor ?? '#F2F2F2',
+      });
+    };
+
+    fetchLogoData();
+  }, [brand.id]);
 
   const statusConfig = {
     draft:      { label: 'Borrador',    cls: 'bg-gray-100 text-fbc-gray' },
@@ -254,12 +284,37 @@ function BrandCard({ brand }: { brand: Brand }) {
   return (
     <Link
       href={href}
-      className="group flex flex-col rounded-2xl bg-white p-6 ring-1 ring-gray-100 transition hover:ring-fbc-violet/50 hover:shadow-md"
+      className="group relative flex flex-col rounded-2xl bg-white p-6 ring-1 ring-gray-100 transition hover:ring-equios-dusk/50 hover:shadow-md"
     >
+      {/* Logo */}
+      <div className="absolute top-3 right-3">
+        {logoData?.url ? (
+          <div
+            className="h-10 w-10 rounded-lg overflow-hidden flex items-center justify-center"
+            style={{
+              backgroundColor: logoData.isLight
+                ? logoData.primaryColor
+                : '#FFFFFF',
+              border: '1px solid rgba(0,0,0,0.06)',
+            }}
+          >
+            <img
+              src={logoData.url}
+              alt={brand.name}
+              className="h-8 w-8 object-contain"
+            />
+          </div>
+        ) : (
+          <div className="h-10 w-10 rounded-lg bg-equios-cloud border border-gray-100 flex items-center justify-center text-xs font-bold text-equios-midnight">
+            {brand.name.slice(0, 2).toUpperCase()}
+          </div>
+        )}
+      </div>
+
       {/* Top row */}
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex items-start justify-between gap-2 pt-8">
         <div className="flex-1 min-w-0">
-          <h2 className="truncate font-semibold text-fbc-dark group-hover:text-fbc-violet">
+          <h2 className="truncate font-semibold text-fbc-dark group-hover:text-equios-dusk">
             {brand.name || 'Sin nombre'}
           </h2>
           {brand.industry && (
@@ -279,7 +334,7 @@ function BrandCard({ brand }: { brand: Brand }) {
         </div>
         <div className="h-1.5 w-full rounded-full bg-gray-100">
           <div
-            className="h-1.5 rounded-full bg-fbc-violet transition-all"
+            className="h-1.5 rounded-full bg-equios-dusk transition-all"
             style={{ width: `${pct}%` }}
           />
         </div>
@@ -293,7 +348,7 @@ function BrandCard({ brand }: { brand: Brand }) {
             month: 'short',
           })}
         </span>
-        <span className="text-xs font-medium text-fbc-violet opacity-0 transition group-hover:opacity-100">
+        <span className="text-xs font-medium text-equios-dusk opacity-0 transition group-hover:opacity-100">
           {effectiveStatus === 'ready' ? 'Ver Brand Book →' : 'Continuar →'}
         </span>
       </div>
@@ -419,7 +474,7 @@ function NewBrandModal({
               onChange={(e) => setName(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleCreate()}
               autoFocus
-              className="w-full rounded-lg border border-gray-200 px-4 py-2.5 text-sm outline-none transition focus:border-fbc-violet focus:ring-2 focus:ring-fbc-violet/20"
+              className="w-full rounded-lg border border-gray-200 px-4 py-2.5 text-sm outline-none transition focus:border-equios-dusk focus:ring-2 focus:ring-equios-dusk/20"
             />
           </div>
 
@@ -434,7 +489,7 @@ function NewBrandModal({
               <button
                 type="button"
                 onClick={() => setDropdownOpen((o) => !o)}
-                className={`flex w-full items-center justify-between rounded-lg border px-4 py-2.5 text-sm transition focus:outline-none focus:ring-2 border-gray-200 focus:border-fbc-violet focus:ring-fbc-violet/20 ${effectiveIndustry ? 'text-fbc-dark' : 'text-gray-400'}`}
+                className={`flex w-full items-center justify-between rounded-lg border px-4 py-2.5 text-sm transition focus:outline-none focus:ring-2 border-gray-200 focus:border-equios-dusk focus:ring-equios-dusk/20 ${effectiveIndustry ? 'text-fbc-dark' : 'text-gray-400'}`}
               >
                 <span>{effectiveIndustry || '— Selecciona una industria —'}</span>
                 <span className="ml-2 text-gray-400">{dropdownOpen ? '▲' : '▼'}</span>
@@ -450,7 +505,7 @@ function NewBrandModal({
                       placeholder="Buscar industria…"
                       value={industrySearch}
                       onChange={(e) => setIndustrySearch(e.target.value)}
-                      className="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-sm outline-none transition focus:border-fbc-violet focus:ring-2 focus:ring-fbc-violet/20 placeholder:text-gray-300"
+                      className="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-sm outline-none transition focus:border-equios-dusk focus:ring-2 focus:ring-equios-dusk/20 placeholder:text-gray-300"
                     />
                   </div>
                   <ul className="max-h-52 overflow-y-auto py-1">
@@ -464,9 +519,9 @@ function NewBrandModal({
                             key={ind}
                             type="button"
                             onMouseDown={(e) => { e.preventDefault(); handleIndustrySelect(ind); }}
-                            className={`w-full px-4 py-1.5 text-left text-sm transition hover:bg-fbc-violet/5 hover:text-fbc-violet ${
+                            className={`w-full px-4 py-1.5 text-left text-sm transition hover:bg-equios-dusk/5 hover:text-equios-dusk ${
                               industry === ind && !isCustomIndustry
-                                ? 'bg-fbc-violet/10 font-semibold text-fbc-violet'
+                                ? 'bg-equios-dusk/10 font-semibold text-equios-dusk'
                                 : 'text-fbc-dark'
                             }`}
                           >
@@ -479,8 +534,8 @@ function NewBrandModal({
                       <button
                         type="button"
                         onMouseDown={(e) => { e.preventDefault(); handleIndustrySelect('__custom__'); }}
-                        className={`w-full px-4 py-2 text-left text-sm transition hover:bg-fbc-violet/5 hover:text-fbc-violet ${
-                          isCustomIndustry ? 'bg-fbc-violet/10 font-semibold text-fbc-violet' : 'text-fbc-gray'
+                        className={`w-full px-4 py-2 text-left text-sm transition hover:bg-equios-dusk/5 hover:text-equios-dusk ${
+                          isCustomIndustry ? 'bg-equios-dusk/10 font-semibold text-equios-dusk' : 'text-fbc-gray'
                         }`}
                       >
                         ✏️ Otra industria...
@@ -500,7 +555,7 @@ function NewBrandModal({
                 placeholder="Escribe tu industria (ej. Moda sostenible, Agro-tech…)"
                 maxLength={100}
                 autoFocus
-                className="mt-2 w-full rounded-lg border border-gray-200 px-4 py-2.5 text-sm outline-none transition focus:border-fbc-violet focus:ring-2 focus:ring-fbc-violet/20"
+                className="mt-2 w-full rounded-lg border border-gray-200 px-4 py-2.5 text-sm outline-none transition focus:border-equios-dusk focus:ring-2 focus:ring-equios-dusk/20"
               />
             )}
           </div>
@@ -518,7 +573,7 @@ function NewBrandModal({
           <button
             onClick={handleCreate}
             disabled={loading}
-            className="flex-1 rounded-full bg-fbc-violet py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-60"
+            className="flex-1 rounded-full bg-equios-terracotta py-2.5 text-sm font-semibold text-white transition hover:bg-[#945B46] disabled:opacity-60"
           >
             {loading ? 'Creando…' : 'Crear y continuar →'}
           </button>
