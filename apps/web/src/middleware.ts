@@ -17,6 +17,11 @@ const PROTECTED = ['/dashboard', '/brand'];
 const AUTH_PAGES = ['/login', '/register'];
 
 export async function middleware(request: NextRequest) {
+  // Dev bypass: skip auth entirely when FBC_DEV_BYPASS_AUTH=1
+  if (process.env.FBC_DEV_BYPASS_AUTH === '1') {
+    return NextResponse.next({ request });
+  }
+
   // Start with a plain next() response; cookie writes will be applied to it.
   let response = NextResponse.next({ request });
 

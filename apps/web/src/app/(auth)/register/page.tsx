@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { signUp } from '@/lib/auth';
+import { signInWithGoogle, signUp } from '@/lib/auth';
 
 // ─── Schema ──────────────────────────────────────────────────────────────────
 
@@ -158,7 +158,7 @@ export default function RegisterPage() {
         </form>
 
         <Divider label="o regístrate con" />
-        <GoogleButton />
+        <GoogleButton onError={setServerError} />
       </div>
     </div>
   );
@@ -197,16 +197,18 @@ function Divider({ label }: { label: string }) {
   );
 }
 
-function GoogleButton() {
+function GoogleButton({ onError }: { onError: (message: string) => void }) {
   const [loading, setLoading] = useState(false);
 
   async function handleGoogle() {
     setLoading(true);
-    const { supabase } = await import('@/lib/auth');
-    await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
-    });
+    onError('');
+    try {
+      await signInWithGoogle(`${window.location.origin}/auth/callback`);
+    } catch (err: unknown) {
+      setLoading(false);
+      onError(err instanceof Error ? err.message : 'Error al iniciar sesión con Google');
+    }
   }
 
   return (

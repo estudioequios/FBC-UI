@@ -38,6 +38,27 @@ export async function signOut() {
   if (error) throw new Error(error.message);
 }
 
+export async function signInWithGoogle(redirectTo: string) {
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo },
+  });
+  if (error) throw new Error(mapAuthError(error.message));
+  return data;
+}
+
+export async function requestPasswordReset(email: string, redirectTo: string) {
+  const { data, error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+  if (error) throw new Error(mapAuthError(error.message));
+  return data;
+}
+
+export async function updatePassword(password: string) {
+  const { data, error } = await supabase.auth.updateUser({ password });
+  if (error) throw new Error(mapAuthError(error.message));
+  return data;
+}
+
 export async function getSession() {
   const { data } = await supabase.auth.getSession();
   return data.session;
@@ -57,6 +78,9 @@ function mapAuthError(message: string): string {
     'Password should be at least 6 characters': 'La contraseña debe tener al menos 6 caracteres.',
     'Unable to validate email address: invalid format': 'Formato de email inválido.',
     'signup_disabled': 'Los registros están temporalmente desactivados.',
+    'provider is not enabled': 'El inicio de sesión con Google no está habilitado en Supabase.',
+    'OAuth provider error': 'Google devolvió un error. Revisa la configuración OAuth en Supabase.',
+    'Auth session missing': 'Sesión inválida o expirada. Solicita un nuevo enlace de recuperación.',
   };
   for (const [key, val] of Object.entries(map)) {
     if (message.includes(key)) return val;

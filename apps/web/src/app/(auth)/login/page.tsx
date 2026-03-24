@@ -1,12 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { signIn } from '@/lib/auth';
+import { signIn, signInWithGoogle } from '@/lib/auth';
 
 // ─── Schema ──────────────────────────────────────────────────────────────────
 
@@ -21,7 +21,12 @@ type FormValues = z.infer<typeof schema>;
 
 export default function LoginPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [serverError, setServerError] = useState('');
+  const nextPath = useMemo(
+    () => getSafeNextPath(searchParams.get('next')),
+    [searchParams],
+  );
 
   const {
     register,
@@ -29,11 +34,16 @@ export default function LoginPage() {
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({ resolver: zodResolver(schema) });
 
+  useEffect(() => {
+    const queryError = getQueryErrorMessage(searchParams.get('error'));
+    if (queryError) setServerError(queryError);
+  }, [searchParams]);
+
   async function onSubmit(values: FormValues) {
     setServerError('');
     try {
       await signIn(values.email, values.password);
-      router.push('/dashboard');
+      router.push(nextPath);
       router.refresh();
     } catch (err: unknown) {
       setServerError(err instanceof Error ? err.message : 'Error al iniciar sesión');
@@ -123,7 +133,7 @@ export default function LoginPage() {
         </div>
 
         {/* Google OAuth */}
-        <GoogleButton />
+        <GoogleButton nextPath={nextPath} onError={setServerError} />
       </div>
     </div>
   );
@@ -131,16 +141,25 @@ export default function LoginPage() {
 
 // ─── Google OAuth button ──────────────────────────────────────────────────────
 
-function GoogleButton() {
+function GoogleButton({
+  nextPath,
+  onError,
+}: {
+  nextPath: string;
+  onError: (message: string) => void;
+}) {
   const [loading, setLoading] = useState(false);
 
   async function handleGoogle() {
     setLoading(true);
-    const { supabase } = await import('@/lib/auth');
-    await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
-    });
+    onError('');
+    try {
+      const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`;
+      await signInWithGoogle(redirectTo);
+    } catch (err: unknown) {
+      setLoading(false);
+      onError(err instanceof Error ? err.message : 'Error al iniciar sesión con Google');
+    }
   }
 
   return (
@@ -159,4 +178,17 @@ function GoogleButton() {
       {loading ? 'Redirigiendo…' : 'Continuar con Google'}
     </button>
   );
+}
+
+function getSafeNextPath(next: string | null): string {
+  if (!next || !next.startsWith('/') || next.startsWith('//')) return '/dashboard';
+  return next;
+}
+
+function getQueryErrorMessage(error: string | null): string {
+  if (!error) return '';
+  if (error === 'auth_callback_failed') {
+    return 'No se pudo completar el login con Google. Revisa la configuración OAuth en Supabase.';
+  }
+  return 'No se pudo iniciar sesión. Intenta nuevamente.';
 }
